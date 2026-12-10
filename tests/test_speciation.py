@@ -54,7 +54,19 @@ class TestPkaValues(unittest.TestCase):
         # agreement checks the arithmetic of the derivation, not the data.
         "hydroxylamine": [5.96],
         "hydrazine": [7.99],
+        # CRC Handbook, 84th ed.: selenic acid pKa2 1.7, chromic acid 6.49.
+        "selenate": [1.7],
+        "chromate": [6.49],
     }
+
+    #: Families whose data disagree with the published value by more than any
+    #: tolerance could honestly cover, as (published, what these data give).
+    #: They are pinned to the data's value so that a change is noticed, and
+    #: recorded rather than corrected. Selenite: the CRC Handbook (84th ed.)
+    #: tabulates 8.32 for HSeO3-/SeO3--; these data give 7.29, a full unit
+    #: lower, which is also where the selenium Eh-pH diagram draws the
+    #: boundary (notebook 11). Some compilations quote 7.3.
+    KNOWN_DISAGREEMENTS = {"selenite": (8.32, 7.29)}
 
     #: Families needing a wider tolerance than the default, with the reason.
     #: Arsenic acid's second pKa is genuinely unsettled in the literature --
@@ -65,7 +77,9 @@ class TestPkaValues(unittest.TestCase):
     #: Both dimethylamine members come from one source (Robinson et al. 2024,
     #: README #31), whose pair gives 10.85 at 25 C, 0.12 above the CRC value.
     #: The tolerance takes the source as published rather than adjusting it.
-    TOLERANCE = {"arsenate": 0.25, "dimethylamine": 0.15}
+    #: Selenate: these data give 1.91, 0.21 above the CRC value; as for
+    #: arsenate, the tolerance takes the data as they are.
+    TOLERANCE = {"arsenate": 0.25, "dimethylamine": 0.15, "selenate": 0.25}
     DEFAULT_TOLERANCE = 0.1
 
     def test_every_family_matches_published_values(self):
@@ -77,8 +91,17 @@ class TestPkaValues(unittest.TestCase):
                 for got, want in zip(computed, expected, strict=True):
                     self.assertAlmostEqual(got, want, delta=delta)
 
+    def test_known_disagreements_are_pinned(self):
+        for name, (published, data) in self.KNOWN_DISAGREEMENTS.items():
+            with self.subTest(family=name):
+                (computed,) = pKa_ladder(name, temperature_c=25.0)
+                self.assertAlmostEqual(computed, data, delta=0.02)
+                self.assertGreater(abs(computed - published), 0.5)
+
     def test_all_families_load(self):
-        self.assertEqual(len(default_families()), len(self.PUBLISHED))
+        self.assertEqual(
+            len(default_families()), len(self.PUBLISHED) + len(self.KNOWN_DISAGREEMENTS)
+        )
 
     def test_carbonate_first_step_is_balanced_with_water(self):
         """CO2(aq) + H2O = HCO3- + H+, not a bare proton loss.

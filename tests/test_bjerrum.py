@@ -23,15 +23,17 @@ class TestFamilies(unittest.TestCase):
     def test_the_families_are_those_on_the_eh_ph_diagram(self):
         names = {
             element: [family.name for family in bjerrum_families(element)]
-            for element in ("C", "N", "S", "As")
+            for element in ("C", "N", "S", "As", "Se", "Cr")
         }
         self.assertEqual(names["C"], ["carbonate", "acetate", "formate"])
         self.assertEqual(names["N"], ["ammonia", "nitrite"])
         self.assertEqual(names["S"], ["sulfide", "sulfite", "thiosulfate", "sulfate"])
         self.assertEqual(names["As"], ["arsenate", "arsenite"])
+        self.assertEqual(names["Se"], ["selenate", "selenite"])
+        self.assertEqual(names["Cr"], ["chromate"])
 
-    def test_iron_and_manganese_have_none_and_say_so(self):
-        for element in ("Fe", "Mn"):
+    def test_iron_manganese_and_uranium_have_none_and_say_so(self):
+        for element in ("Fe", "Mn", "U"):
             self.assertEqual(bjerrum_families(element), [])
             with self.assertRaisesRegex(MicrobialThermoError, "no acid–base family"):
                 plot_bjerrum(element)

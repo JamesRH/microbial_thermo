@@ -18,7 +18,7 @@ It must be **sourced**. `pygcc` comes from PyPI (not conda-forge) and is the one
 sanctioned `pip` in the project.
 
 ```bash
-python -m unittest discover -s tests     # full suite, 849 tests, ~220 s plugged in
+python -m unittest discover -s tests     # full suite, 850 tests, ~220 s plugged in
 MT_SKIP_NOTEBOOKS=1 python -m unittest discover -s tests   # ~95 s
 python tests/test_balance.py             # one file, seconds — use this while iterating
 ruff format microbial_thermo tests && ruff check microbial_thermo tests
@@ -818,9 +818,17 @@ kernels hung because an Output widget captured a figure").
   plus hydroxylamine and hydrazine with notebook 06's list; S: sulfide,
   sulfite, thiosulfate, sulfate; As: arsenate, arsenite). Fe and Mn have
   none and raise. Written into `figures_out/elements/` by
-  `write_element_figures`. Not added to notebooks 05-07 (would mean
-  re-executing three notebooks); a one-cell `plot_bjerrum("S")` beside each
-  Eh-pH diagram is the obvious follow-up if James wants it there.
+  `write_element_figures`. Later on 10 December, at James's request,
+  every element notebook 05-12 got a "The acid-base forms" section after its
+  Eh-pH diagram (Fe, Mn and U say why they have none) and 05-09 a "The
+  cycle" section (static + `interactive_cycle`) before "Who lives on each
+  step"; all eight were re-executed. Selenate, selenite and chromate
+  families were added to `acid_base.yaml` for 11 and 12. **Selenite is a
+  full pKa unit off the CRC Handbook** (7.29 against 8.32; 62 % vs 13 %
+  SeO3-- at pH 7.5); recorded in notebook 11, README and
+  `TestPkaValues.KNOWN_DISAGREEMENTS`, not corrected. Checked at James's request: his
+  notebook-14 working-tree changes are only execution timestamps and widget
+  ids (sources, text and all 12 images identical), so they stay unstaged.
 - **#37**: **done 10 December** (static + ipywidgets) on
   `ai/claude/redox-cycles` (cut from #36). `figures/cycle.py`
   (`plot_redox_cycle`, `cycle_steps`, `interactive_cycle`), steps in

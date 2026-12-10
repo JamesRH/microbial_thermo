@@ -171,10 +171,7 @@ class TestInteractive(unittest.TestCase):
 
         from microbial_thermo.figures import cycle
 
-        with (
-            mock.patch.object(cycle, "plot_redox_cycle", wraps=cycle.plot_redox_cycle) as draw,
-            mock.patch("IPython.display.display"),
-        ):
+        with mock.patch.object(cycle, "plot_redox_cycle", wraps=cycle.plot_redox_cycle) as draw:
             box = cycle.interactive_cycle("iron")
             ph, _temperature, activity = box.children[0].children
             self.assertEqual(draw.call_count, 1)

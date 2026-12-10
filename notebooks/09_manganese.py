@@ -31,7 +31,13 @@ import warnings
 import matplotlib.pyplot as plt
 
 import microbial_thermo as mt
-from microbial_thermo.figures import frost_diagram, latimer_diagram, plot_frost, plot_latimer, plot_pourbaix
+from microbial_thermo.figures import (
+    frost_diagram,
+    latimer_diagram,
+    plot_frost,
+    plot_latimer,
+    plot_pourbaix,
+)
 from microbial_thermo.figures.basis import element_grid
 
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -174,6 +180,37 @@ for temperature in (2.0, 25.0, 60.0):
     ).steps
     chain = "  ".join(f"{s.potential:+.3f}" for s in steps)
     print(f"{temperature:5.1f} °C   {chain}")
+
+# %% [markdown]
+# ## The cycle
+#
+# The same forms, arranged by what organisms do with them. Oxidation state is
+# the vertical axis; oxidative steps run up on the right, reductive steps down
+# on the left, so a couple used both ways appears once on each side. Each
+# arrow carries its couple's potential, E°′ at pH 7 as on the redox tower,
+# and the electrons in its half reaction. There is no ΔG on a step: a half
+# reaction has none until it is paired with a partner.
+
+# %%
+from microbial_thermo.figures import interactive_cycle, plot_redox_cycle
+
+plot_redox_cycle("manganese")
+plt.show()
+
+# %% [markdown]
+# One couple, MnO₂/Mn²⁺ at +0.40 V, run up by manganese oxidisers and down
+# by manganese reducers. It sits about 0.4 V below O₂/H₂O, which is why
+# manganese oxide is the next acceptor down after oxygen and nitrate in a
+# sediment.
+#
+# There is no Bjerrum plot for manganese, for the same reason as iron: its
+# dissolved forms here are bare cations.
+#
+# Under sliders: at log *a* = 0 the arrows show E°′; move it and every
+# dissolved form of the cycle is set to that activity, and the arrows show E.
+
+# %%
+interactive_cycle("manganese")
 
 # %% [markdown]
 # ## Who lives on each step

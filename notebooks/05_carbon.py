@@ -85,7 +85,9 @@ biological.to_frame()[["oxidized", "reduced", "n electrons", "E (V)"]]
 # %%
 for ph in (0.0, 4.0, 7.0, 9.0):
     steps = latimer_diagram("C", pH=ph).steps
-    chain = "  ".join(f"{s.oxidized.backend} –({s.potential:+.3f})→ {s.reduced.backend}" for s in steps)
+    chain = "  ".join(
+        f"{s.oxidized.backend} –({s.potential:+.3f})→ {s.reduced.backend}" for s in steps
+    )
     print(f"pH {ph:4.1f}   {chain}")
 
 # %% [markdown]
@@ -176,8 +178,10 @@ plt.show()
 by_name = {point.backend: point for point in everything.points}
 for name in ("Graphite", "Acetate"):
     point = by_name[name]
-    print(f"{name:10s} volt equivalent {point.volt_equivalent:+.3f} V, "
-          f"ΔG {point.gibbs:+7.1f} kJ per mol C")
+    print(
+        f"{name:10s} volt equivalent {point.volt_equivalent:+.3f} V, "
+        f"ΔG {point.gibbs:+7.1f} kJ per mol C"
+    )
 
 difference = by_name["Acetate"].gibbs - by_name["Graphite"].gibbs
 print(f"\nacetate minus graphite: {difference:+.1f} kJ per mol C")
@@ -214,6 +218,27 @@ plt.show()
 # library's own couples.
 
 # %% [markdown]
+# ## The acid–base forms
+#
+# The vertical boundaries on the Eh–pH diagram are acid–base steps, so they
+# can be drawn on their own: the fraction of each form against pH, one panel
+# per family. Two neighbouring forms are equal at their pKa, which is where
+# the boundary between them sits on the diagram above.
+
+# %%
+from microbial_thermo.figures import plot_bjerrum
+
+plot_bjerrum("C")
+plt.show()
+
+# %% [markdown]
+# Carbonic acid's two steps, at 6.34 and 10.33, are the two vertical lines
+# on the diagram. Acetic and formic acids are half dissociated at pH 4.76
+# and 3.75, so at the pH most cells live at, acetate and formate are almost
+# entirely the anions, the form the reactions in this notebook are written
+# in.
+
+# %% [markdown]
 # ## All of it at once, under sliders
 #
 # The three diagrams are three views of one decomposition, so they can share a
@@ -244,6 +269,35 @@ interactive_element("C", initial_ph=7.0, initial_log_activity=-3.0)
 #   appear beside graphite at C(0).
 # - Drag **activity** down and watch which species leave the hull. Graphite is
 #   a solid and does not move; everything dissolved does.
+
+# %% [markdown]
+# ## The cycle
+#
+# The same forms, arranged by what organisms do with them. Oxidation state is
+# the vertical axis; oxidative steps run up on the right, reductive steps down
+# on the left, so a couple used both ways appears once on each side. Each
+# arrow carries its couple's potential, E°′ at pH 7 as on the redox tower,
+# and the electrons in its half reaction. There is no ΔG on a step: a half
+# reaction has none until it is paired with a partner.
+
+# %%
+from microbial_thermo.figures import interactive_cycle, plot_redox_cycle
+
+plot_redox_cycle("carbon")
+plt.show()
+
+# %% [markdown]
+# Every carbon step but one sits between −0.39 and −0.25 V, close to
+# H⁺/H₂ (−0.41 V at pH 7). That closeness is why fermenters, acetogens and
+# methanogens can pass carbon's electrons to one another through H₂ and
+# formate. The exception is methane to methanol, at +0.08 V: taking that step
+# needs an acceptor well above anything else on the carbon cycle.
+#
+# Under sliders: at log *a* = 0 the arrows show E°′; move it and every
+# dissolved form of the cycle is set to that activity, and the arrows show E.
+
+# %%
+interactive_cycle("carbon")
 
 # %% [markdown]
 # ## Who lives on each step

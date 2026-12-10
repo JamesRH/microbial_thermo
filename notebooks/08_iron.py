@@ -129,8 +129,10 @@ for event in real.disproportionation():
 for activity in (1e-2, 1e-4, 1e-6, 1e-8):
     diagram = frost_diagram("Fe", pH=7.0, activity=activity)
     off = [f"{e.species} ({e.delta_g:+.1f} kJ/mol Fe)" for e in diagram.disproportionation()]
-    print(f"activity {activity:.0e}: hull {[p.backend for p in diagram.stable]}"
-          f"{'  off-hull: ' + ', '.join(off) if off else ''}")
+    print(
+        f"activity {activity:.0e}: hull {[p.backend for p in diagram.stable]}"
+        f"{'  off-hull: ' + ', '.join(off) if off else ''}"
+    )
 
 # %% [markdown]
 # ## Where each form lives
@@ -190,6 +192,38 @@ for name, count in counts.most_common():
 series = element_series("Fe", fixed={"S": ("SO4-2", 0), "C": ("HCO3-", 2e-3)})
 for name, why in series.skipped:
     print(f"{name}: {why}")
+
+# %% [markdown]
+# ## The cycle
+#
+# The same forms, arranged by what organisms do with them. Oxidation state is
+# the vertical axis; oxidative steps run up on the right, reductive steps down
+# on the left, so a couple used both ways appears once on each side. Each
+# arrow carries its couple's potential, E°′ at pH 7 as on the redox tower,
+# and the electrons in its half reaction. There is no ΔG on a step: a half
+# reaction has none until it is paired with a partner.
+
+# %%
+from microbial_thermo.figures import interactive_cycle, plot_redox_cycle
+
+plot_redox_cycle("iron")
+plt.show()
+
+# %% [markdown]
+# At unit activity the two Fe(III) forms are 1.2 V apart: Fe³⁺/Fe²⁺ at
+# +0.77 V, the acidophiles' couple, and goethite/Fe²⁺ at −0.44 V. At pH 7
+# the oxide is a weak oxidant unless Fe²⁺ is scarce; set log *a* to −6 on the
+# slider and the goethite step rises to about −0.09 V.
+#
+# There is no Bjerrum plot for iron: the dissolved forms on its diagram are
+# bare cations, and their hydrolysis is not modelled as an acid–base family
+# here.
+#
+# Under sliders: at log *a* = 0 the arrows show E°′; move it and every
+# dissolved form of the cycle is set to that activity, and the arrows show E.
+
+# %%
+interactive_cycle("iron")
 
 # %% [markdown]
 # ## Who lives on each step

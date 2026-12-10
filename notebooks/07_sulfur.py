@@ -186,6 +186,26 @@ plt.show()
 # the resting state.
 
 # %% [markdown]
+# ## The acid–base forms
+#
+# The vertical boundaries on the Eh–pH diagram are acid–base steps, so they
+# can be drawn on their own: the fraction of each form against pH, one panel
+# per family. Two neighbouring forms are equal at their pKa, which is where
+# the boundary between them sits on the diagram above.
+
+# %%
+from microbial_thermo.figures import plot_bjerrum
+
+plot_bjerrum("S")
+plt.show()
+
+# %% [markdown]
+# Sulfide's pKa, 6.99, is the one acid–base step that matters in most
+# habitats: at pH 7 sulfide is half H₂S, which is volatile and crosses
+# membranes, and half HS⁻. Sulfite's second step, 7.21, is close behind.
+# Sulfate and thiosulfate are fully dissociated above about pH 4.
+
+# %% [markdown]
 # ## The same thing, as a slider
 #
 # Everything above is one figure with one control. Drag **activity** and watch
@@ -419,6 +439,35 @@ for slider in step_sliders.values():
     slider.observe(redraw_steps, names="value")
 redraw_steps()
 widgets.VBox([*step_sliders.values(), steps_output])
+# %% [markdown]
+# ## The cycle
+#
+# The same forms, arranged by what organisms do with them. Oxidation state is
+# the vertical axis; oxidative steps run up on the right, reductive steps down
+# on the left, so a couple used both ways appears once on each side. Each
+# arrow carries its couple's potential, E°′ at pH 7 as on the redox tower,
+# and the electrons in its half reaction. There is no ΔG on a step: a half
+# reaction has none until it is paired with a partner.
+
+# %%
+from microbial_thermo.figures import interactive_cycle, plot_redox_cycle
+
+plot_redox_cycle("sulfur")
+plt.show()
+
+# %% [markdown]
+# Sulfate to sulfite, at −0.52 V, is the lowest potential on the figure,
+# below H⁺/H₂ (−0.41 V at pH 7). No common donor reaches it directly, which
+# is why sulfate reducers first spend ATP to activate sulfate as APS. The
+# rest of the reductive branch, sulfite to sulfide at −0.12 V, is easy by
+# comparison.
+#
+# Under sliders: at log *a* = 0 the arrows show E°′; move it and every
+# dissolved form of the cycle is set to that activity, and the arrows show E.
+
+# %%
+interactive_cycle("sulfur")
+
 # %% [markdown]
 # ## Who lives on each step
 

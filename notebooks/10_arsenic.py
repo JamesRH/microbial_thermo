@@ -32,7 +32,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import microbial_thermo as mt
-from microbial_thermo.figures import frost_diagram, latimer_diagram, plot_frost, plot_latimer, plot_pourbaix
+from microbial_thermo.figures import (
+    frost_diagram,
+    latimer_diagram,
+    plot_frost,
+    plot_latimer,
+    plot_pourbaix,
+)
 from microbial_thermo.figures.pourbaix import pourbaix_field, water_stability
 
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -43,7 +49,9 @@ warnings.filterwarnings("ignore", category=UserWarning)
 # %%
 for ph in (0.0, 4.0, 7.0, 9.0, 12.0):
     ladder = latimer_diagram("As", pH=ph)
-    chain = "  ".join(f"{s.oxidized.backend} –({s.potential:+.3f})→ {s.reduced.backend}" for s in ladder.steps)
+    chain = "  ".join(
+        f"{s.oxidized.backend} –({s.potential:+.3f})→ {s.reduced.backend}" for s in ladder.steps
+    )
     print(f"pH {ph:4.1f}   {chain}")
 
 # %% [markdown]
@@ -101,10 +109,18 @@ plt.show()
 
 # %%
 figure, axes = plt.subplots(1, 2, figsize=(13.5, 5.0))
-plot_frost("As", pH=7.0, activity=1e-6, predominant_only=False, ax=axes[0],
-           title="show='all' (default)")
-plot_frost("As", pH=7.0, activity=1e-6, predominant_only=False, show="predominant",
-           ax=axes[1], title="show='predominant'")
+plot_frost(
+    "As", pH=7.0, activity=1e-6, predominant_only=False, ax=axes[0], title="show='all' (default)"
+)
+plot_frost(
+    "As",
+    pH=7.0,
+    activity=1e-6,
+    predominant_only=False,
+    show="predominant",
+    ax=axes[1],
+    title="show='predominant'",
+)
 plt.show()
 
 # %% [markdown]
@@ -149,6 +165,27 @@ print("reported as disproportionating:", sorted(reported) or "none")
 # %%
 plot_pourbaix("As", figsize=(8.5, 6.5))
 plt.show()
+
+# %% [markdown]
+# ## The acid–base forms
+#
+# The vertical boundaries on the Eh–pH diagram are acid–base steps, so they
+# can be drawn on their own: the fraction of each form against pH, one panel
+# per family. Two neighbouring forms are equal at their pKa, which is where
+# the boundary between them sits on the diagram above.
+
+# %%
+from microbial_thermo.figures import plot_bjerrum
+
+plot_bjerrum("As")
+plt.show()
+
+# %% [markdown]
+# Arsenate's middle step, 6.76, falls on physiological pH, so at pH 7
+# arsenate is a mixture of H₂AsO₄⁻ and HAsO₄²⁻, which is why anything
+# quantitative goes through the family rather than one form. Arsenite stays
+# neutral As(OH)₃ until pH 9.20, which is why As(III) is the form that
+# crosses membranes.
 
 # %% [markdown]
 # ## The measurement that matters

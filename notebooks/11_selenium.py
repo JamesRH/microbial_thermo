@@ -32,7 +32,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import microbial_thermo as mt
-from microbial_thermo.figures import frost_diagram, latimer_diagram, plot_frost, plot_latimer, plot_pourbaix
+from microbial_thermo.figures import (
+    frost_diagram,
+    latimer_diagram,
+    plot_frost,
+    plot_latimer,
+    plot_pourbaix,
+)
 from microbial_thermo.figures.pourbaix import pourbaix_field, water_stability
 
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -56,7 +62,9 @@ plt.show()
 # %%
 for element in ("Se", "As"):
     steps = latimer_diagram(element, pH=7.0).steps
-    chain = "   ".join(f"{s.oxidized.backend} –({s.potential:+.3f})→ {s.reduced.backend}" for s in steps)
+    chain = "   ".join(
+        f"{s.oxidized.backend} –({s.potential:+.3f})→ {s.reduced.backend}" for s in steps
+    )
     print(f"{element}:  {chain}")
 
 # %% [markdown]
@@ -88,6 +96,32 @@ plot_pourbaix("Se", figsize=(8.5, 6.5))
 plt.show()
 
 # %% [markdown]
+# ## The acid–base forms
+#
+# The vertical boundaries on the Eh–pH diagram are acid–base steps, so they
+# can be drawn on their own: the fraction of each form against pH, one panel
+# per family. Two neighbouring forms are equal at their pKa, which is where
+# the boundary between them sits on the diagram above.
+
+# %%
+from microbial_thermo.figures import plot_bjerrum
+
+plot_bjerrum("Se")
+plt.show()
+
+# %% [markdown]
+# **The selenite step disagrees with the textbook.** These data put
+# HSeO₃⁻/SeO₃²⁻ at pKa 7.29; the CRC Handbook (84th ed.) tabulates 8.32,
+# although some compilations quote 7.3. It matters at the pH of most natural
+# water. At pH 7.5 these data make 62 % of selenite SeO₃²⁻, and the CRC value
+# makes 13 %. The Eh–pH diagram above draws its boundary at the same 7.29,
+# because it uses the same formation energies. This is recorded rather than
+# corrected, and the test suite pins the value so a change in the data will
+# be noticed. Selenate's step, 1.91 here and 1.7 in the CRC table, is far
+# below any natural pH either way. Selenious acid itself is not in the
+# database, so its first step (about 2.6) is missing.
+
+# %% [markdown]
 # ## Measuring the difference
 #
 # The question is how much of the *reachable* range — between the water
@@ -115,7 +149,9 @@ def solid_span(element, solid, pH=7.0):
 print(f"water is stable over {window[1] - window[0]:.3f} V at pH 7\n")
 for element, solid in (("Se", "Se"), ("As", "As")):
     span = solid_span(element, solid)
-    print(f"  elemental {element}: {span:.3f} V of that window ({span / (window[1] - window[0]):.0%})")
+    print(
+        f"  elemental {element}: {span:.3f} V of that window ({span / (window[1] - window[0]):.0%})"
+    )
 
 # %% [markdown]
 # Elemental selenium holds 0.58 V — essentially the whole reducing half of

@@ -436,11 +436,21 @@ literature: carbonate 6.34 / 10.33, ammonium 9.24, phosphate 2.17 / 7.21 /
 The carbonate step is balanced with water — CO₂(aq) + H₂O ⇌ HCO₃⁻ + H⁺ — which
 a proton-only treatment gets wrong by tens of p*K* units.
 
-Twenty families ship: sulfide, carbonate, ammonia, methylamine,
+Twenty-three families ship: sulfide, carbonate, ammonia, methylamine,
 dimethylamine, trimethylamine, phosphate, acetate, lactate, formate,
 propanoate, butanoate, sulfite, thiosulfate, nitrite, hydroxylamine,
-hydrazine, sulfate, arsenate and arsenite. Sulfite's first step, like
-carbonate's, is balanced with water: SO₂(aq) + H₂O ⇌ HSO₃⁻ + H⁺.
+hydrazine, sulfate, arsenate, arsenite, selenate, selenite and chromate.
+Sulfite's first step, like carbonate's, is balanced with water:
+SO₂(aq) + H₂O ⇌ HSO₃⁻ + H⁺.
+
+**Selenite disagrees with the textbook.** These data put HSeO₃⁻/SeO₃²⁻ at
+p*K*a 7.29; the CRC Handbook (84th ed.) tabulates 8.32, though some
+compilations quote 7.3. At pH 7.5 that is 62 % SeO₃²⁻ against 13 %. The
+selenium Eh–pH boundary sits at 7.29 too, since it uses the same energies.
+It is recorded, not corrected, and `tests/test_speciation.py` pins it.
+Selenate (1.91 here, 1.7 in the CRC table) and chromate (6.52 against 6.49)
+agree within the test tolerances. H₂SeO₃ and dichromate are not in the
+database.
 
 ### Where the numbers come from
 
@@ -1217,10 +1227,14 @@ A family is drawn when one of its members is on the element's Eh–pH diagram,
 so the Bjerrum plot is that diagram's pH axis read one oxidation state at a
 time: two neighbouring forms are equal exactly at their p*K*a, which is where
 the vertical boundary between them falls. The tests read NH₄⁺/NH₃ off the
-nitrogen Eh–pH field and find it at the p*K*a, 9.24, to within one grid step.
+nitrogen Eh–pH field and find it at the p*K*a, 9.24, to within one grid step. Selenium (selenate, selenite) and
+chromium (chromate) have families too. Every element notebook from 05 to 12
+draws its Bjerrum plot beside its Eh–pH diagram where it has one, and
+notebooks 05–09 draw the redox cycle (below), static and under sliders.
 The p*K*a values are in each panel's title and come from
 `speciation.pKa_ladder`, so they follow temperature. Iron and manganese have
-no family on their diagrams and raise rather than draw an empty figure. A
+no family on their diagrams, nor has uranium, and they raise rather than
+draw an empty figure. A
 family built on a hand-entered energy (hydroxylamine, hydrazine) carries the
 unverified footnote. Static only, by choice. `figures_out/elements/` holds
 `carbon_bjerrum`, `nitrogen_bjerrum` and `sulfur_bjerrum`.
@@ -1629,7 +1643,7 @@ textbook's conventions as truth.
 ## Development
 
 ```bash
-python -m unittest discover -s tests     # 849 tests, ~230 s plugged in
+python -m unittest discover -s tests     # 850 tests, ~230 s plugged in
 MT_SKIP_NOTEBOOKS=1 python -m unittest discover -s tests   # skip the slow notebook runs
 ruff format microbial_thermo tests
 ruff check microbial_thermo tests

@@ -250,6 +250,29 @@ plt.show()
 # exactly the disequilibrium this figure says should not exist.
 
 # %% [markdown]
+# ## The acid–base forms
+#
+# The vertical boundaries on the Eh–pH diagram are acid–base steps, so they
+# can be drawn on their own: the fraction of each form against pH, one panel
+# per family. Two neighbouring forms are equal at their pKa, which is where
+# the boundary between them sits on the diagram above.
+
+# %%
+from microbial_thermo.figures import plot_bjerrum
+
+plot_bjerrum("N", species=NITROGEN_SPECIES)
+plt.show()
+
+# %% [markdown]
+# Ammonium's pKa, 9.24, is the vertical line at the bottom right of the
+# diagram: below it the reduced nitrogen is NH₄⁺, which does not cross a
+# membrane, and only a small fraction is NH₃. Nitrous acid's 3.23 is why
+# nitrite is almost all the anion above about pH 4. Hydroxylamine's 5.96
+# matters later in this notebook: at pH 7 most of it is neutral NH₂OH.
+# Hydroxylamine and hydrazine rest on hand-entered energies, and the figure
+# says so.
+
+# %% [markdown]
 # ## Interactive
 
 # %% [markdown]
@@ -264,6 +287,38 @@ interactive_element(
     initial_ph=7.0,
     initial_log_activity=-5.0,
 )
+
+# %% [markdown]
+# ## The cycle
+#
+# The same forms, arranged by what organisms do with them. Oxidation state is
+# the vertical axis; oxidative steps run up on the right, reductive steps down
+# on the left, so a couple used both ways appears once on each side. Each
+# arrow carries its couple's potential, E°′ at pH 7 as on the redox tower,
+# and the electrons in its half reaction. There is no ΔG on a step: a half
+# reaction has none until it is paired with a partner.
+
+# %%
+from microbial_thermo.figures import interactive_cycle, plot_redox_cycle
+
+plot_redox_cycle("nitrogen")
+plt.show()
+
+# %% [markdown]
+# Two reductive steps stand out: NO to N₂O at +1.29 V and N₂O to N₂ at
+# +1.31 V, both above O₂/H₂O (+0.82 V at pH 7). Nitric and nitrous oxide are
+# stronger oxidants than oxygen. At the other end, ammonium to hydroxylamine
+# needs +0.90 V, also above O₂/H₂O: oxygen cannot take those two electrons
+# downhill, which is the "first step outside water's reach" of the Dirammox
+# section below. Hydroxylamine has data at 25 °C only, so
+# move the temperature slider and its two steps leave the figure, named
+# underneath.
+#
+# Under sliders: at log *a* = 0 the arrows show E°′; move it and every
+# dissolved form of the cycle is set to that activity, and the arrows show E.
+
+# %%
+interactive_cycle("nitrogen")
 
 # %% [markdown]
 # ## Who lives on each step

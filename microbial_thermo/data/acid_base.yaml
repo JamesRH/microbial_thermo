@@ -103,3 +103,26 @@ families:
   - name: arsenite
     members: ["As(OH)3(aq)", "H2AsO3-"]
     aliases: ["total arsenite", "total As(III)", "As(III) total"]
+
+  # Selenate's one step is far below any natural pH (pKa 1.91 from these
+  # data; the CRC Handbook, 84th ed., tabulates 1.7), so SeO4-- is
+  # effectively the only form. The family is here so the Bjerrum plot and the
+  # Eh-pH boundary can be compared.
+  - name: selenate
+    members: ["HSeO4-", "SeO4--"]
+    aliases: ["total selenate", "total Se(VI)", "Se(VI) total"]
+
+  # Selenite: these data put HSeO3-/SeO3-- at pKa 7.29. The CRC Handbook
+  # (84th ed.) tabulates 8.32; some compilations give 7.3. H2SeO3 is not in
+  # the database, so the first step (pKa about 2.6) is missing. Recorded,
+  # not corrected: see notebook 11.
+  - name: selenite
+    members: ["HSeO3-", "SeO3--"]
+    aliases: ["total selenite", "total Se(IV)", "Se(IV) total"]
+
+  # Chromate: HCrO4-/CrO4-- at pKa 6.52 from these data; the CRC Handbook
+  # (84th ed.) tabulates 6.49. Dichromate is not in the database, so the dimer that forms above
+  # about 1e-2 M total Cr(VI) is not represented.
+  - name: chromate
+    members: ["HCrO4-", "CrO4--"]
+    aliases: ["total chromate", "total Cr(VI)", "Cr(VI) total"]

@@ -32,7 +32,13 @@ import warnings
 import matplotlib.pyplot as plt
 
 import microbial_thermo as mt
-from microbial_thermo.figures import frost_diagram, latimer_diagram, plot_frost, plot_latimer, plot_pourbaix
+from microbial_thermo.figures import (
+    frost_diagram,
+    latimer_diagram,
+    plot_frost,
+    plot_latimer,
+    plot_pourbaix,
+)
 
 warnings.filterwarnings("ignore", category=UserWarning)
 
@@ -78,7 +84,9 @@ plt.show()
 # %%
 for ph in (2.0, 5.0, 7.0, 9.0):
     steps = latimer_diagram("Cr", pH=ph).steps
-    chain = "  ".join(f"{s.oxidized.backend} –({s.potential:+.3f})→ {s.reduced.backend}" for s in steps)
+    chain = "  ".join(
+        f"{s.oxidized.backend} –({s.potential:+.3f})→ {s.reduced.backend}" for s in steps
+    )
     print(f"pH {ph:4.1f}   {chain}")
 
 # %%
@@ -96,12 +104,37 @@ plt.show()
 # volt, which is why chromate is far more aggressive in acidic waste.
 
 # %% [markdown]
+# ## The acid–base forms
+#
+# The vertical boundaries on the Eh–pH diagram are acid–base steps, so they
+# can be drawn on their own: the fraction of each form against pH, one panel
+# per family. Two neighbouring forms are equal at their pKa, which is where
+# the boundary between them sits on the diagram above.
+
+# %%
+from microbial_thermo.figures import plot_bjerrum
+
+plot_bjerrum("Cr")
+plt.show()
+
+# %% [markdown]
+# Chromate's step, 6.52 (the CRC table has 6.49), sits on neutral pH: at
+# pH 7 a quarter of Cr(VI) is HCrO₄⁻ and three quarters CrO₄²⁻. Dichromate,
+# which forms above about 10⁻² M Cr(VI), is not in the database, so this
+# plot is for dilute water only.
+#
+# Uranium gets no Bjerrum plot: neither UO₂²⁺ nor U⁴⁺ is part of an
+# acid–base family here.
+
+# %% [markdown]
 # ## Uranium: one step, and it ignores pH
 
 # %%
 for ph in (2.0, 5.0, 7.0, 9.0):
     steps = latimer_diagram("U", pH=ph).steps
-    chain = "  ".join(f"{s.oxidized.backend} –({s.potential:+.3f})→ {s.reduced.backend}" for s in steps)
+    chain = "  ".join(
+        f"{s.oxidized.backend} –({s.potential:+.3f})→ {s.reduced.backend}" for s in steps
+    )
     print(f"pH {ph:4.1f}   {chain}")
 
 # %% [markdown]

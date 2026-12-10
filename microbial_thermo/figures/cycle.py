@@ -437,12 +437,12 @@ def interactive_cycle(
 
     At log activity 0 the potentials are :math:`E^{\\circ\\prime}`, the
     tower's. Any other value sets every dissolved form of the cycle to that
-    activity and draws E. Needs ipywidgets and a live kernel; returns the
-    widget box.
+    activity and draws E. Needs ipywidgets and a live kernel. Returns the
+    widget box, which Jupyter shows when it is a cell's last line, as
+    ``interactive_element`` does.
     """
     import ipywidgets as widgets
     import matplotlib.pyplot as plt
-    from IPython.display import display
 
     from .widget_output import show_in_output
 
@@ -470,6 +470,4 @@ def interactive_cycle(
     for slider in (ph, temperature, activity):
         slider.observe(redraw, names="value")
     redraw()
-    box = widgets.VBox([widgets.HBox([ph, temperature, activity]), output])
-    display(box)
-    return box
+    return widgets.VBox([widgets.HBox([ph, temperature, activity]), output])
