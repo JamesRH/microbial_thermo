@@ -18,7 +18,7 @@ It must be **sourced**. `pygcc` comes from PyPI (not conda-forge) and is the one
 sanctioned `pip` in the project.
 
 ```bash
-python -m unittest discover -s tests     # full suite, 776 tests, ~220 s plugged in
+python -m unittest discover -s tests     # full suite, 783 tests, ~220 s plugged in
 MT_SKIP_NOTEBOOKS=1 python -m unittest discover -s tests   # ~95 s
 python tests/test_balance.py             # one file, seconds — use this while iterating
 ruff format microbial_thermo tests && ruff check microbial_thermo tests
@@ -41,9 +41,9 @@ widget makes nbclient raise `KeyError`.
 Bash command, so in `git add ... && git commit` a blocked commit means the
 add never ran either. Retrying just `git commit` then commits only what the
 hook staged, which is notebook 02, under your message. This happened on
-1 November and needed an amend. The hook also has no stall watchdog: when
-02's kernel hangs (see "nbclient kernels hang intermittently") it waits the
-full 600 s cell timeout before it fails.
+1 November and needed an amend. The hook has no stall watchdog. Its 600 s
+waits on 1 November were the Output-widget hang, fixed on 10 December (see
+"nbclient kernels hung because an Output widget captured a figure").
 
 ---
 
@@ -236,19 +236,64 @@ reads the GWB ones with its own parser in `backends/gwb.py`. pyGCC lives on
 is 1, not 8.314. Convert first: `R.to("J/(mol*K)")`. Likewise a bare float
 temperature will not cancel against R — it needs `kelvin * ureg.kelvin`.
 
-**nbclient kernels hang intermittently, and it is not the library's fault.**
-Seen three times: a kernel starts, goes idle mid-notebook, and the client waits
-forever on unchanged notebooks that pass on the next run. Once was a laptop
-suspend; twice was not, so do not write it off as sleep the way I first did.
-`tests/test_notebooks.py` retries once on `CellTimeoutError` or
-`DeadKernelError` -- a `CellExecutionError` is a real notebook bug and is
-never retried. Since 1 November 2026 a `StallWatchdog` catches the hang
-itself: a thread samples the kernel tree's CPU time, and a cell that has
-used under 5 % of a CPU for 30 s gets its kernel killed, which nbclient
-reports as `DeadKernelError` within a second. The final error then says
-"Kernel stalled", not "Kernel died". An idle kernel was measured at about
-1 ms of CPU per second, so the margin is wide. The 240 s cell timeout stays
-as the backstop for a kernel that is busy forever.
+**nbclient kernels hung because an Output widget captured a figure. Fill
+widgets from the kernel with `show_in_output`.** The hangs looked random:
+three in the notebook tests, and twice in the commit hook on 1 November, both
+times on the cell after notebook 02's interactive tower. Found on
+10 December 2026 by recording every shell and iopub message of repeated
+nbclient runs. The probe was a throwaway script, not committed. It wrapped
+the client's `shell_channel.send` and both channels' `get_msg`, and on a
+stall it sampled the kernel's CPU and dumped its stacks with faulthandler on
+SIGUSR1. The sequence:
+
+1. A widget redraws with `with output: clear_output(wait=True); plt.show()`
+   (or `display(figure)` inside the `with`, or `widgets.interact`, which
+   does the same thing internally). The kernel tells the client to redirect
+   the next outputs into the widget.
+2. nbclient's `OutputWidget` captures the figure and calls `sync_state()`.
+   That sends the widget's new `outputs` (the whole PNG, about 213 KB for
+   the tower) back to the kernel as a `comm_msg` on the **shell** channel,
+   while the cell is still running.
+3. Usually the kernel handles that message once the cell finishes, then the
+   next cell's `execute_request`. Sometimes it never does. No `status: busy`
+   arrives for the `comm_msg` or for the next request. The kernel sits idle
+   (0 % CPU, main thread waiting in asyncio `select`) until nbclient times
+   out. Sometimes it is only a long delay and the run then completes.
+
+Rates, 30 widget cells per notebook: a bare ipywidgets Output plus matplotlib
+notebook, with no library code, hung 3 times in 100 runs. The same notebook
+with the tower's figure hung 18 times in 40 (14 in 40 in a second batch).
+Notebook 02 itself hung about 1 run in 24 under the probe and 2 in 24 through the hook's
+own command. The bigger message hangs more often, which fits the tower being
+where it showed. The message is lost somewhere in ipykernel 7.3's shell
+routing (shell-channel thread to main thread); that was not pinned further.
+
+The fix is `figures/widget_output.py`. `show_in_output(output, *figures)`
+formats in the kernel, exactly as `display()` would, and assigns
+`output.outputs`. The state then travels from kernel to client only, and the
+client never writes back. `interactive_tower`, `interactive_element` and the
+hand-wired widgets in notebooks 06 and 07 use it. Side by side on the tower
+notebook, 40 runs each (1,200 redraws): the capture pattern hung in 14 runs
+and stalled a cell for over 20 s in 18; `show_in_output` did neither, in any
+run. **Never use `with output:` or `widgets.interact` in a notebook or in
+library code.** `tests/test_widget_output.py` fails if the library widgets go
+back to capturing: run headless, captured output never reaches the widget.
+
+`interactive_tower` also used to `display()` its box *and* return it, so
+notebook 02's cell carried two outputs of the one widget and a live notebook
+drew the tower twice. It now only returns the box, like
+`interactive_element`.
+
+`tests/test_notebooks.py` still retries once on `CellTimeoutError` or
+`DeadKernelError`, as a backstop; laptop suspend caused one hang too. A
+`CellExecutionError` is a real notebook bug and is never retried. A
+`StallWatchdog` (since 1 November 2026) catches a hang itself. A thread
+samples the kernel tree's CPU time, and a cell that has used under 5 % of a
+CPU for 30 s gets its kernel killed, which nbclient reports as
+`DeadKernelError` within a second. The final error then says "Kernel
+stalled", not "Kernel died". An idle kernel was measured at about 1 ms of CPU
+per second, so the margin is wide. The 240 s cell timeout stays as the
+backstop for a kernel that is busy forever.
 
 Two nbclient 0.11 traps the watchdog depends on. `on_cell_complete` fires
 right after the execute request is *sent*, not when the cell finishes
@@ -644,9 +689,9 @@ DMS a concentration, so both sit at 1 M on the ladders. At methanol's 1 uM
 in 03, methylamine's bar matches methanol's and DMS falls into the band.
 The prose now says so; whether to set real concentrations is his call.
 
-**Done this round.** #33's watchdog (see the trap "nbclient kernels hang
-intermittently"), with `psutil` declared as a dev dependency and the test
-counts refreshed. Notebook 03 *was* re-run after the seven new metabolisms:
+**Done this round.** #33's watchdog (see the trap "nbclient kernels hung
+because an Output widget captured a figure"), with `psutil` declared as a
+dev dependency and the test counts refreshed. Notebook 03 *was* re-run after the seven new metabolisms:
 its committed output says 60, so that older handoff item is closed.
 
 **Agreed order (1 November): corrections before new figures.**
