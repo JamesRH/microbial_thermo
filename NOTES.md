@@ -740,8 +740,10 @@ watchdog. Later on 10 December #29, #35, #36 and #37 were done on a chain
 of branches cut from 7e6acc6 (`ai/claude/per-ion-floors`,
 `element-figures`, `bjerrum`, `redox-cycles`), followed by the Bjerrum and
 cycle sections in notebooks 05-12. At James's request ("check it in and
-push") main was fast-forwarded to `ai/claude/redox-cycles` and pushed; the
-feature branches were not pushed.
+push") main was fast-forwarded to `ai/claude/redox-cycles` and pushed, and
+then, at his request, the four feature branches were pushed too. His
+notebook-14 re-run (timestamps and widget ids only) was reverted at his
+request, so the working tree is clean.
 
 **Working tree.** James re-ran notebook 14 in JupyterLab on 10 December
 (09:18), which rewrote its `.ipynb` and the eight SVGs in
