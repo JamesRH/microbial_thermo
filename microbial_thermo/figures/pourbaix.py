@@ -218,6 +218,9 @@ def plot_pourbaix(
         cmap=ListedColormap(palette[: len(labels)]),
         shading="auto",
         alpha=0.75,
+        # 240 x 240 cells as SVG paths made a 12 MB file. Rasterising only the
+        # fill keeps the boundaries, labels and water lines as vectors.
+        rasterized=True,
     )
     ax.contour(
         field.ph,

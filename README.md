@@ -152,7 +152,7 @@ and they are the subject of the next section.
 **[jamesrh.github.io/microbial_thermo](https://jamesrh.github.io/microbial_thermo/)**
 is the landing page: a short summary, every page below, and the notebooks.
 
-Seven self-contained pages are published on **GitHub Pages**. Each bundles
+Twelve self-contained pages are published on **GitHub Pages**. Each bundles
 Plotly, needs no server, no Python and no kernel — click and they run:
 
 | page | what it is |
@@ -160,6 +160,7 @@ Plotly, needs no server, no Python and no kernel — click and they run:
 | [**Redox tower**](https://jamesrh.github.io/microbial_thermo/notebooks/tower_interactive.html) | the tower, with pH, temperature and oxidised:reduced ratio on sliders |
 | [**Free-energy explorer**](https://jamesrh.github.io/microbial_thermo/notebooks/explorer_methanogenesis.html) | hydrogenotrophic methanogenesis across its conditions |
 | [**Arsenic redox diagrams**](https://jamesrh.github.io/microbial_thermo/notebooks/arsenic_interactive.html) | Latimer, Frost and Eh–pH together, with temperature, pH and activity sliders and the `show` / `label` dropdowns |
+| [**Carbon**](https://jamesrh.github.io/microbial_thermo/figures_out/elements/carbon_interactive.html), [**nitrogen**](https://jamesrh.github.io/microbial_thermo/figures_out/elements/nitrogen_interactive.html), [**sulfur**](https://jamesrh.github.io/microbial_thermo/figures_out/elements/sulfur_interactive.html), [**iron**](https://jamesrh.github.io/microbial_thermo/figures_out/elements/iron_interactive.html), [**manganese**](https://jamesrh.github.io/microbial_thermo/figures_out/elements/manganese_interactive.html) | the same three diagrams for each cycle element; static SVG and PNG copies sit beside them in `figures_out/elements/` |
 | [**Methanogenic substrates**](https://jamesrh.github.io/microbial_thermo/notebooks/methanogenesis_interactive.html) | the same three diagrams for every methanogenic substrate (notebook 13), on an HS⁻/NH₄⁺ basis |
 | [**Syntrophy: the H₂ producer alone**](https://jamesrh.github.io/microbial_thermo/notebooks/syntrophy_ethanol_oxidizer.html) | ethanol oxidation to acetate and H₂ (the "S organism"), across its conditions |
 | [**Syntrophy: the methanogen alone**](https://jamesrh.github.io/microbial_thermo/notebooks/syntrophy_methanogen.html) | hydrogenotrophic methanogenesis at the same digester conditions |
@@ -175,11 +176,25 @@ link shows the HTML source instead of running it. That is deliberate policy,
 not a quirk to route around — third-party `htmlpreview` proxies exist, but
 these files are 4.3 MB each and the proxy is someone else's uptime.
 
-To build one for another element:
+The five cycle-element pages and their static files are written by one call
+(or `mthermo elements`), with each element's notebook activity and, for
+nitrogen, notebook 06's species list:
+
+```python
+from microbial_thermo.figures.element_pages import write_cycle_figures, write_element_figures
+write_cycle_figures()                          # C, N, S, Fe, Mn into figures_out/elements/
+write_element_figures("Fe", "figures_out/elements", pH=6.0, page=False)  # static only
+```
+
+Each element gets `<name>_latimer`, `<name>_frost` and `<name>_pourbaix` as
+SVG and PNG (25 °C, pH 7, Eh–pH over pH 0–14) and `<name>_interactive.html`.
+The nitrogen page leaves out hydroxylamine and hydrazine, which have data at
+25 °C only; the static nitrogen files keep them. To build a page for any
+other element:
 
 ```python
 from microbial_thermo.figures import plot_interactive_element
-plot_interactive_element("Fe", save_html="notebooks/iron_interactive")
+plot_interactive_element("Se", save_html="notebooks/selenium_interactive")
 ```
 
 `webfrontend.md` §7.1 records the naming convention for a full per-element set
@@ -1175,6 +1190,10 @@ O₂(g) and H₂(g) at 1 bar, which reproduces the published 1.229 V exactly.
 (Against O₂(aq) at unit activity it comes out 43 mV higher — a different
 reference state, and the wrong one here.)
 
+The coloured fill is rasterised inside the SVG; the boundaries, labels and
+water lines stay vectors. Drawn as 240 × 240 vector cells it made a 12 MB
+file, and now it is under 100 kB.
+
 **It reproduces the speciation layer independently.** The vertical boundaries
 of the arsenate fields fall at pH 2.28, 6.77 and 11.61; the pKa ladder
 computed from formation energies by a completely different route gives 2.26,
@@ -1408,6 +1427,7 @@ Options:
 
 Commands:
   couple      Balance one redox couple and report its potentials.
+  elements    Write Latimer, Frost and Eh-pH files and a standalone page...
   figure      Render a figure to SVG and PNG, or to standalone HTML for...
   reaction    Compute a whole reaction from a donor and an acceptor couple.
   speciation  Show acid-base speciation at a given pH and temperature.
@@ -1427,6 +1447,8 @@ mthermo tower --ph 7 -T 25
 mthermo speciation                      # every family and its pKa ladder
 mthermo speciation sulfide --ph 7 -T 60
 mthermo species sulf
+mthermo elements                        # C, N, S, Fe, Mn into figures_out/elements/
+mthermo elements Fe Mn --no-page --ph 6
 ```
 
 ```
@@ -1541,7 +1563,7 @@ textbook's conventions as truth.
 ## Development
 
 ```bash
-python -m unittest discover -s tests     # 823 tests, ~230 s plugged in
+python -m unittest discover -s tests     # 827 tests, ~230 s plugged in
 MT_SKIP_NOTEBOOKS=1 python -m unittest discover -s tests   # skip the slow notebook runs
 ruff format microbial_thermo tests
 ruff check microbial_thermo tests
@@ -1599,7 +1621,7 @@ and nobody reading GitHub saw the numbers this repo cites. They are plain
 bullets with literal `#N` labels now, which render the same everywhere.
 
 **Next up:** the corrections agreed on 1 November 2026 (#29–#32 and #34) are done,
-#29 on 10 December. The new figures come next: #35 and #36 are small, #37 is
+#29 and #35 on 10 December. The new figures come next: #36 is small, #37 is
 the redox-cycle diagram. #40 finishes #29's correction on the tower and the
 light budget. The older items are
 independent of each other, and **9** (two-dimensional contours) and **15**
@@ -1636,6 +1658,7 @@ now exist.
 | 34 | Frost footnotes share one block; the key says "other species at the same state" | `figures/frost.py`, `figures/interactive_element.py`, `tests/test_frost.py`, notebook 13 |
 | 32 | Attributions checked: the S organism is not *Syntrophus*; notebook 13's sources verified | `reactions.yaml`, notebook 13 |
 | 31 | Methylammonium, and the di- and trimethylamines, from OBIGT's joule rows | `data/external/obigt_organic_aq_joule.csv`, `external.py`, `acid_base.yaml`, `tests/test_external.py`, `tests/test_methanogenesis.py`, notebooks 03 and 13 |
+| 35 | Standalone pages and SVG/PNG files for C, N, S, Fe and Mn | `figures/element_pages.py`, `mthermo elements`, `figures_out/elements/`, `index.html`, `tests/test_element_pages.py` |
 | 29 | Per-ion energy floors: a `turnover:` species per metabolism, floors on the syntrophy window, explorer and ladder; notebook claims recomputed | `reactions.yaml`, `library.py`, `figures/floors.py`, `tests/test_energy_floors.py`, notebooks 02, 03, 07 and 13 |
 
 ### Tier 1 — small, and builds directly on what exists
@@ -1692,15 +1715,6 @@ now exist.
    The watchdog stays as a backstop. **Still open:** run the 13
    notebooks in parallel, which would cut their wall time to about that of
    the slowest one.
-- **#35 · Standalone pages and static files for the five cycle elements.**
-   Only arsenic has an exported interactive page
-   (`notebooks/arsenic_interactive.html`). Carbon, nitrogen and sulfur have
-   sliders only in a live kernel, and iron and manganese have static figures
-   only. Export a `plot_interactive_element` page for each of C, N, S, Fe and
-   Mn, save SVG and PNG copies of each static Latimer, Frost and Eh–pH
-   diagram, and link the pages from `index.html`. Hydroxylamine and the
-   25 °C-only minerals drop out at any other temperature, and the exported
-   page already says so.
 - **#40 · Per-ion verdicts on the tower and the light budget.** #29 left
    two places that still compare a reaction *as written* with −20 kJ/mol:
    the redox tower's side panel and scale bar ("above/below the biological

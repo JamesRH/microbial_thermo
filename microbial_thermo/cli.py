@@ -341,5 +341,38 @@ def species(pattern):
         )
 
 
+@main.command()
+@click.argument("elements", nargs=-1)
+@click.option(
+    "--out",
+    "-o",
+    default="figures_out/elements",
+    show_default=True,
+    metavar="DIR",
+    help="Directory to write into.",
+)
+@click.option("--ph", default=7.0, show_default=True, help="pH of the Latimer and Frost diagrams.")
+@click.option(
+    "--log-activity",
+    default=None,
+    type=float,
+    help="log10 dissolved activity; default: each element's notebook value.",
+)
+@click.option("--no-page", is_flag=True, help="Static SVG and PNG files only.")
+@_version_option
+def elements(elements, out, ph, log_activity, no_page):
+    """Write Latimer, Frost and Eh-pH files and a standalone page per element.
+
+    With no ELEMENTS, writes C, N, S, Fe and Mn, e.g. `mthermo elements Fe Mn`.
+    """
+    from .figures.element_pages import CYCLE_ELEMENTS, write_element_figures
+
+    for element in elements or tuple(CYCLE_ELEMENTS):
+        written = write_element_figures(
+            element, out, pH=ph, log_activity=log_activity, page=not no_page
+        )
+        click.echo(f"{element}: " + ", ".join(path.name for path in written))
+
+
 if __name__ == "__main__":
     main()

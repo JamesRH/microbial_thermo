@@ -416,6 +416,7 @@ that owns them:
 | `notebooks/tower_interactive.html` | `plot_interactive_tower(grid, save_html="tower_interactive")` | `02_redox_tower_and_energy` |
 | `notebooks/explorer_methanogenesis.html` | `plot_energy_explorer(reaction, save_html="explorer_methanogenesis")` | `02_redox_tower_and_energy` |
 | `notebooks/arsenic_interactive.html` | `plot_interactive_element("As", save_html="arsenic_interactive")` | `10_arsenic` |
+| `figures_out/elements/{carbon,nitrogen,sulfur,iron,manganese}_interactive.html` | `write_cycle_figures()` in `figures/element_pages.py`, or `mthermo elements` | none (README #35, 10 December 2026) |
 
 **The recommended naming convention for the rest**, should the app want a
 per-element page: `notebooks/<element-name>_interactive.html`, spelled out

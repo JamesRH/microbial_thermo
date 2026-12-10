@@ -18,7 +18,7 @@ It must be **sourced**. `pygcc` comes from PyPI (not conda-forge) and is the one
 sanctioned `pip` in the project.
 
 ```bash
-python -m unittest discover -s tests     # full suite, 823 tests, ~220 s plugged in
+python -m unittest discover -s tests     # full suite, 827 tests, ~220 s plugged in
 MT_SKIP_NOTEBOOKS=1 python -m unittest discover -s tests   # ~95 s
 python tests/test_balance.py             # one file, seconds — use this while iterating
 ruff format microbial_thermo tests && ruff check microbial_thermo tests
@@ -800,8 +800,17 @@ kernels hung because an Output widget captured a figure").
 
 **Then the figures from James's TODO**, with his answers of 1 November:
 
-- **#35**: standalone pages plus SVG and PNG files for C, N, S, Fe and Mn.
-  Cheap, since it is mostly existing calls.
+- **#35**: **done 10 December** on `ai/claude/element-figures` (cut from
+  the #29 commit). `figures/element_pages.py` and `mthermo elements` write
+  `figures_out/elements/<name>_{latimer,frost,pourbaix}.{svg,png}` and
+  `<name>_interactive.html`, linked from `index.html`. Activities are each
+  notebook's (C 1e-3, N and S 1e-5, Fe and Mn 1e-6). The nitrogen page
+  drops hydroxylamine and hydrazine (25 C only); the static nitrogen files
+  keep them. The Eh-pH fill is now rasterised (`rasterized=True`), which
+  took those SVGs from 12 MB to under 100 kB. The pages bundle Plotly,
+  4.5 MB each (22 MB for five), as every other page does; `webfrontend.md`
+  7.1 suggests a CDN option first, which would break the offline promise
+  on `index.html`. Left as is, James's call.
 - **#36**: Bjerrum plots, as a separate static figure.
 - **#37**: the redox-cycle diagram, with oxidation state on y and the
   oxidative and reductive branches separated on x. Each arrow carries its
