@@ -63,9 +63,16 @@ anoxic = mt.Conditions(
     activity_model="ideal",
     total_concentrations={"sulfide": 1e-5, "DIC": 3e-3},
     concentrations={
-        "SO4-2": 2.0e-2, "NO3-": 5e-6, "Fe+2": 5e-5, "Mn+2": 2e-5,
-        "acetate": 1e-5, "NH4+": 1e-4, "NO2-": 1e-7, "lactate": 1e-6,
-        "methanol": 1e-6, "O2(aq)": 1e-6,
+        "SO4-2": 2.0e-2,
+        "NO3-": 5e-6,
+        "Fe+2": 5e-5,
+        "Mn+2": 2e-5,
+        "acetate": 1e-5,
+        "NH4+": 1e-4,
+        "NO2-": 1e-7,
+        "lactate": 1e-6,
+        "methanol": 1e-6,
+        "O2(aq)": 1e-6,
     },
     partial_pressures={"H2(g)": 5e-6, "CH4(g)": 1e-3},
 )
@@ -90,13 +97,23 @@ mt.metabolism("anammox")
 
 # %%
 table = energy_table(anoxic)
-table[["label", "group", "dG per e- (kJ/mol)", "reaction"]]
+table[["label", "group", "dG per e- (kJ/mol)", "turnover", "ions per turnover", "reaction"]]
 
 # %% [markdown]
+# **Ions per turnover** is the free energy per mole of the organism's own
+# substrate, divided by the cost of pumping one ion across a membrane (about
+# −20 kJ/mol; Schink 1997). A cell cannot pump a fraction of an ion, so below
+# 1.0 a metabolism is exergonic but does not pay for one ion per turnover.
+# The `turnover` column says what one turnover is: one CH₄ for a methanogen,
+# one sulfate for a hydrogen-eating sulfate reducer, otherwise usually the
+# donor.
+#
 # ## The affinity ladder
 #
-# The same data as a figure. Bars reaching into the shaded band are exergonic
-# but probably too weakly so to conserve energy for a cell.
+# The same data as a figure. The black tick on each bar is that metabolism's
+# own floor, one ion per turnover put on this per-electron axis: −2.5 kJ/mol
+# e⁻ for a methanogen (one CH₄ per 8 e⁻), −20 for an iron oxidiser (one Fe²⁺
+# per e⁻). A bar that stops short of its tick does not pay for one ion.
 
 # %%
 from microbial_thermo.figures import plot_affinity_ladder
@@ -106,22 +123,30 @@ plt.show()
 
 # %% [markdown]
 # Notice what has happened. At standard state the aerobic metabolisms win by a
-# wide margin and sulfate reduction is comfortably exergonic. Under this
-# porewater — oxygen nearly gone, hydrogen at 5 nM — the sulfate reducers and
-# most of the methanogens have collapsed into the energy-quantum band, and
-# hydrogenotrophic methanogenesis is endergonic. That is exactly the regime
-# where syntrophy and very low product concentrations become necessary.
+# wide margin. Under this porewater — oxygen nearly gone, hydrogen at
+# 5 × 10⁻⁶ bar — the sulfate reducers' bars are short, but each still
+# reaches its tick: about 3 ions per sulfate on H₂ and per acetate, and 8 per
+# lactate. Hydrogenotrophic methanogenesis and homoacetogenesis are
+# endergonic. Acetoclastic methanogenesis is exergonic but pays well under
+# one ion per CH₄, as do elemental sulfur disproportionation, goethite
+# reduction with H₂ and syntrophic acetate oxidation. That is exactly the
+# regime where syntrophy and very low product concentrations become
+# necessary.
 #
-# The methanogens that escape are the three methyl disproportionations
-# (methylamine, DMS and methanol). They use no H₂, so scarce hydrogen costs
-# them nothing. (The porewater gives no concentration for methylamine or DMS,
-# so both are at 1 M. At methanol's 1 µM, methylamine's bar would match
-# methanol's, and DMS's would fall into the band.)
+# The methanogens that clear their ticks are formate, the three methyl
+# disproportionations (methylamine, DMS and methanol) and, only just, methyl
+# reduction with H₂ (about 1.8 ions per CH₄). The disproportionations use no
+# H₂, so scarce hydrogen costs them nothing. (The
+# porewater gives no concentration for methylamine or DMS, so both are at
+# 1 M. At methanol's 1 µM, methylamine's bar would match methanol's, about
+# 2.5 ions per CH₄, and DMS's would shrink to about 1.7, still past its
+# tick.)
 #
 # ### Exercise
 #
 # Raise the hydrogen partial pressure to $10^{-3}$ bar and redraw. Which
-# metabolisms move out of the band, and why those ones?
+# metabolisms reach their ticks that did not before, which lose ground, and
+# why those ones?
 
 # %% [markdown]
 # ## Comparing the same metabolism across conditions

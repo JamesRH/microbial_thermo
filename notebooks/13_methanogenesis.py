@@ -95,9 +95,10 @@ from microbial_thermo.figures import (
 )
 from microbial_thermo.figures.basis import FARADAY_KJ, element_grid
 from microbial_thermo.figures.explorer import SVG_CONFIG
+from microbial_thermo.figures.floors import draw_floors, draw_floors_plotly, floor_for
 from microbial_thermo.figures.style import PALETTE
 from microbial_thermo.figures.syntrophy import SYNTROPHY_DIV_ID
-from microbial_thermo.library import reaction
+from microbial_thermo.library import ion_floor, reaction, turnovers
 
 warnings.filterwarnings("ignore", category=UserWarning)
 
@@ -750,79 +751,19 @@ explorer_consumer.show(config=SVG_CONFIG)
 # alone pumps two Na⁺ per CH₄.
 
 # %%
+# The floors come from the library: `turnovers` counts the moles of a species
+# a reaction moves as written, and `floor_for` puts one ion per turnover of
+# it on that reaction's own axis.
 ION_KJ = -20.0  # kJ/mol to pump one H+ or Na+ (Schink 1997)
-
-
-def turnovers(built, substrate):
-    """Moles of ``substrate`` the reaction moves as written (per 2 e- here)."""
-    coefficients = {species.backend: value for species, value in built.coefficients.items()}
-    return abs(float(coefficients[substrate]))
-
-
-def floors_for(partners):
-    """(value, colour, note) for each (reaction, substrate, name, organism, colour).
-
-    One ion per turnover of the substrate, put on the reaction's own per-2 e-
-    axis: ION_KJ times the moles of substrate the reaction moves.
-    """
-    out = []
-    for built, substrate, name, organism, colour in partners:
-        value = ION_KJ * turnovers(built, substrate)
-        note = f"{organism}: 1 ion per {name} = {ION_KJ:g} kJ/mol {name} ({value:g} per 2 e⁻)"
-        out.append((value, colour, note))
-    return out
-
-
-def draw_floors(ax, floors):
-    """Dashed per-organism floors on a matplotlib axis, labelled along the line."""
-    for index, (value, colour, note) in enumerate(floors):
-        ax.axhline(
-            value,
-            color=colour,
-            linestyle=(0, (5, 3)) if index == 0 else (0, (2, 2)),
-            linewidth=1.4,
-            zorder=3,
-        )
-        ax.text(
-            0.01 if index == 0 else 0.99,
-            value,
-            note,
-            transform=ax.get_yaxis_transform(),
-            ha="left" if index == 0 else "right",
-            va="top" if index == 0 else "bottom",
-            fontsize=8.5,
-            color=colour,
-            zorder=7,
-            # A white backing so the note stays readable where it crosses a curve.
-            bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85, "pad": 1.5},
-        )
-
-
-def draw_floors_plotly(figure, floors):
-    """The same floors on a Plotly figure."""
-    for index, (value, colour, note) in enumerate(floors):
-        figure.add_hline(
-            y=value,
-            line={"color": colour, "width": 1.4, "dash": "dash" if index == 0 else "dot"},
-            annotation_text=note,
-            annotation_position="bottom left" if index == 0 else "top right",
-            annotation={
-                "font": {"size": 10, "color": colour},
-                "bgcolor": "rgba(255,255,255,0.85)",
-            },
-        )
-
 
 labels = {
     "producer_label": "ethanol oxidation (S organism)",
     "consumer_label": "hydrogenotrophic methanogenesis",
 }
-floors = floors_for(
-    [
-        (producer, "Ethanol(aq)", "ethanol", "S organism", PALETTE["oxidation"]),
-        (consumer, "Methane(aq)", "CH₄", "methanogen", PALETTE["reduction"]),
-    ]
-)
+floors = [
+    floor_for(producer, "Ethanol(aq)", "S organism", PALETTE["oxidation"], name="ethanol"),
+    floor_for(consumer, "Methane(aq)", "methanogen", PALETTE["reduction"], name="CH₄"),
+]
 figure, window = plot_syntrophy_window(
     producer, consumer, low=1e-10, high=1.0, show_quantum_band=False, **labels
 )
@@ -960,6 +901,11 @@ for h2_bar in (1e-3, 1e-5, 1e-7):
 #   sulfate reduction. At 10⁻⁷ bar the hydrogenotroph is endergonic.
 # * **Methyl reduction hardly notices.** It starts so far ahead that it is
 #   still the best-paid H₂ consumer on the ladder at 10⁻⁷ bar.
+# * **Exergonic is not enough.** The tick on each bar is one ion per
+#   turnover (one CH₄, sulfate or acetate) on this per-electron axis. At
+#   10⁻⁵ bar the hydrogenotroph is still exergonic but stops short of its
+#   tick, at about 0.7 ions per CH₄; aceticlastic methanogenesis pays about
+#   1.1 per CH₄ at every H₂ level.
 #
 # The bars for the H₂ consumers are per 2 e⁻, which is per H₂. Here that is
 # an exact comparison, not a convention.
@@ -971,6 +917,13 @@ for h2_bar in (1e-3, 1e-5, 1e-7):
 # longer exergonic: its **thermodynamic floor**. Below the floor it cannot
 # use H₂ at all, whatever its enzymes. A real cell needs some energy left
 # over to make ATP, so its measured **threshold** sits above the floor.
+#
+# A cell also has to pump at least one ion per turnover (−20 kJ/mol;
+# section 4), so it stops being paid before ΔG reaches zero: at its
+# **one-ion floor**, where ΔG per H₂ equals −20 kJ times the turnovers one
+# H₂ buys. That is −5 kJ per H₂ for the hydrogenotroph, the sulfate reducer
+# and the homoacetogen (four H₂ per CH₄, sulfate or acetate) but −20 for the
+# methyl reducer, which uses one H₂ per CH₄.
 #
 # For any H₂ consumer written per H₂, ΔG depends on H₂ through one term,
 # $-RT\ln p_{H_2}$, so ΔG is a straight line against $\ln p_{H_2}$. We take
@@ -1007,18 +960,26 @@ for name, (_intercept, slope) in lines.items():
 
 # %% [markdown]
 # Every slope is −1 *RT*, which is the check that each one is written per H₂.
-# Now the floors, where ΔG = 0:
+# Now the floors: where ΔG = 0, and where ΔG reaches one ion per turnover.
 
 # %%
 floors = {name: np.exp(-intercept / slope) for name, (intercept, slope) in lines.items()}
+ion_kj = {
+    name: ion_floor(reaction(name, digester), mt.metabolism(name).turnover) for name in consumers
+}
+ion_floors = {
+    name: np.exp((ion_kj[name] - intercept) / slope) for name, (intercept, slope) in lines.items()
+}
 floor_table = pd.DataFrame(
     {
-        "H2 floor (bar)": [floors[name] for name in consumers],
-        "H2 floor (Pa)": [floors[name] * 1e5 for name in consumers],
+        "ΔG = 0 floor (bar)": [floors[name] for name in consumers],
+        "one ion per turnover (kJ/mol H2)": [ion_kj[name] for name in consumers],
+        "one-ion floor (bar)": [ion_floors[name] for name in consumers],
+        "one-ion floor (Pa)": [ion_floors[name] * 1e5 for name in consumers],
     },
     index=[consumers[name] for name in consumers],
-).sort_values("H2 floor (bar)")
-floor_table.style.format("{:.1e}")
+).sort_values("one-ion floor (bar)")
+floor_table.style.format("{:.1e}").format("{:g}", subset=["one ion per turnover (kJ/mol H2)"])
 
 # %%
 pressures = np.logspace(-18, 0, 400)
@@ -1037,19 +998,21 @@ for name, (intercept, slope) in lines.items():
         linewidth=2.2,
         label=consumers[name],
     )
-    ax.plot(floors[name], 0.0, "o", color=colours[name], markersize=6)
+    ax.plot(floors[name], 0.0, "o", color=colours[name], markersize=6, fillstyle="none")
+    ax.plot(ion_floors[name], ion_kj[name], "o", color=colours[name], markersize=6)
 ax.axhline(0.0, color="black", linewidth=0.9)
 ax.axvspan(
-    floors["methyl_reducing_methanogenesis"],
-    floors["hydrogenotrophic_methanogenesis"],
+    ion_floors["methyl_reducing_methanogenesis"],
+    ion_floors["hydrogenotrophic_methanogenesis"],
     color="#B7472A",
     alpha=0.10,
 )
 ax.annotate(
-    "only the methyl reducer\ncan use H$_2$ here",
+    "only the methyl reducer\nis paid an ion here",
     xy=(
         np.sqrt(
-            floors["methyl_reducing_methanogenesis"] * floors["hydrogenotrophic_methanogenesis"]
+            ion_floors["methyl_reducing_methanogenesis"]
+            * ion_floors["hydrogenotrophic_methanogenesis"]
         ),
         45,
     ),
@@ -1060,37 +1023,49 @@ ax.annotate(
 ax.set_xlabel("H$_2$ partial pressure (bar)")
 ax.set_ylabel("ΔG (kJ per mol H$_2$)")
 ax.set_ylim(-110, 80)
-ax.set_title("Each H$_2$ consumer's floor is where its line crosses zero")
+ax.set_title(
+    "Open: ΔG = 0. Filled: one ion per turnover (−5 kJ per H$_2$; −20 for the methyl reducer)",
+    fontsize=10,
+)
 ax.legend(frameon=False, fontsize=9, loc="lower left")
 for side in ("top", "right"):
     ax.spines[side].set_visible(False)
 plt.show()
 
 # %% [markdown]
-# The methyl reducer's floor is about **ten orders of magnitude** below the
-# hydrogenotroph's. The reason is in the half-reaction figures: both use H₂ as
-# the donor, but a methyl group is a far better electron acceptor than CO₂,
-# so each H₂ is worth much more to the methyl reducer:
+# The methyl reducer's ΔG = 0 floor is about **ten orders of magnitude**
+# below the hydrogenotroph's. The reason is in the half-reaction figures:
+# both use H₂ as the donor, but a methyl group is a far better electron
+# acceptor than CO₂, so each H₂ is worth much more to the methyl reducer.
+# Part of that advantage goes on the ion, though: the methyl reducer must
+# find a whole ion's worth in each H₂, the hydrogenotroph only a quarter.
 #
 # %%
-advantage = lines["hydrogenotrophic_methanogenesis"][0] - lines["methyl_reducing_methanogenesis"][0]
-decades = np.log10(
-    floors["hydrogenotrophic_methanogenesis"] / floors["methyl_reducing_methanogenesis"]
-)
+H, M = "hydrogenotrophic_methanogenesis", "methyl_reducing_methanogenesis"
+decade_kj = RT * np.log(10)
+advantage = lines[H][0] - lines[M][0]
+ion_difference = ion_kj[H] - ion_kj[M]
 print(f"extra energy per H2 for the methyl reducer: {advantage:.1f} kJ/mol")
+print(f"RT ln 10 at 25 °C: {decade_kj:.2f} kJ/mol, so that is {advantage / decade_kj:.1f} decades")
+print(f"ratio of the two ΔG = 0 floors: {np.log10(floors[H] / floors[M]):.1f} decades")
 print(
-    f"RT ln 10 at 25 °C: {RT * np.log(10):.2f} kJ/mol, so that is {advantage / (RT * np.log(10)):.1f} decades"
+    f"the methyl reducer's ion costs {ion_difference:.0f} kJ more per H2,"
+    f" {ion_difference / decade_kj:.1f} decades"
 )
-print(f"ratio of the two floors: {decades:.1f} decades")
+print(f"ratio of the two one-ion floors: {np.log10(ion_floors[H] / ion_floors[M]):.1f} decades")
 
 # %% [markdown]
-# Every 5.7 kJ/mol per H₂ moves the floor by one factor of ten.
+# Every 5.7 kJ/mol per H₂ moves the floor by one factor of ten. Counted per
+# ion, the gap between the two methanogens shrinks from about ten decades to
+# about seven and a half, which is still an enormous advantage.
 #
-# Measured H₂ thresholds lie above these floors, because a cell needs to
-# conserve some of the energy rather than run at equilibrium. The
-# low thresholds of obligate methyl reducers have been measured directly
-# (Feldewert *et al.* 2020, *FEMS Microbiol. Lett.*). The ordering is what
-# the thermodynamics predicts.
+# Measured H₂ thresholds lie above the ΔG = 0 floors, because a cell needs
+# to conserve some of the energy rather than run at equilibrium. The one-ion
+# floor is an estimate of how much; measured values can fall below it (about
+# −10 kJ/mol CH₄ in Cape Lookout Bight, section 4), which suggests cheaper
+# ions. The low thresholds of obligate methyl reducers have been measured
+# directly (Feldewert *et al.* 2020, *FEMS Microbiol. Lett.*). The ordering
+# is what the thermodynamics predicts.
 
 # %% [markdown]
 # ### Holding H₂ down: a toy competition
@@ -1104,17 +1079,22 @@ print(f"ratio of the two floors: {decades:.1f} decades")
 #
 # $$r_i = k\,p_{H_2}\,F_i, \qquad F_i = \max\!\left(0,\; 1 - e^{\Delta G_i / RT}\right)$$
 #
-# Both consumers get the **same rate constant**, so any difference between
-# them is thermodynamic. This is a toy: no growth, no Michaelis–Menten
-# saturation, no minimum energy for ATP. Its only purpose is to show the
-# effect of the two floors.
+# where $\Delta G_i$ is counted **net of one ion per turnover**: the free
+# energy per H₂ minus the one-ion floor from the table above (−5 kJ for the
+# hydrogenotroph, −20 for the methyl reducer). That is Jin & Bethke's form,
+# which subtracts the energy the cell conserves, so each $F_i$ reaches zero
+# at the one-ion floor rather than at ΔG = 0. Both consumers get the **same
+# rate constant**, so any difference between them is thermodynamic. This is
+# a toy: no growth, no Michaelis–Menten saturation. Its only purpose is to
+# show the effect of the two floors.
 
 
 # %%
 def thermodynamic_factor(name, h2_bar):
+    """Jin & Bethke's F, with one ion per turnover kept by the cell."""
     intercept, slope = lines[name]
-    dg = intercept + slope * np.log(h2_bar)
-    return max(0.0, 1.0 - np.exp(min(dg / RT, 50.0)))
+    net = intercept + slope * np.log(h2_bar) - ion_kj[name]
+    return max(0.0, 1.0 - np.exp(min(net / RT, 50.0)))
 
 
 def simulate(names, supply=1e-8, pulse=1e-3, k=1.0, hours=60.0):
@@ -1159,12 +1139,10 @@ for label, (times, h2, _) in runs.items():
         linestyle="-" if label == "both together" else "--",
         label=label,
     )
-top.axhline(
-    floors["hydrogenotrophic_methanogenesis"], color="#2B6CB0", linewidth=0.9, linestyle=":"
-)
+top.axhline(ion_floors[H], color="#2B6CB0", linewidth=0.9, linestyle=":")
 top.annotate(
-    "hydrogenotroph's floor",
-    xy=(40, floors["hydrogenotrophic_methanogenesis"] * 1.6),
+    "hydrogenotroph's one-ion floor",
+    xy=(40, ion_floors[H] * 1.6),
     color="#2B6CB0",
     fontsize=9,
 )
@@ -1195,11 +1173,11 @@ plt.tight_layout()
 plt.show()
 
 # %%
-print(f"hydrogenotroph's floor: {floors['hydrogenotrophic_methanogenesis']:.1e} bar")
+print(f"hydrogenotroph's one-ion floor: {ion_floors[H]:.1e} bar")
 for label, (_times, h2, _taken) in runs.items():
     print(f"{label:22s} H2 at the end: {h2[-1]:.1e} bar")
 times, h2, taken = runs["both together"]
-first_below = np.argmax(h2 < floors["hydrogenotrophic_methanogenesis"])
+first_below = np.argmax(h2 < ion_floors[H])
 taken_after = taken[:, -1] - taken[:, first_below]
 print(f"\ntogether, H2 falls below the hydrogenotroph's floor after {times[first_below]:.1f} h")
 print(
@@ -1222,9 +1200,9 @@ print(
 #   line simply ends, while the methyl reducer settles at exactly the supply
 #   rate: from then on it takes every molecule that arrives.
 #
-# Below the floor, the hydrogenotroph's reaction would actually run
-# **backwards** (CH₄ → CO₂ + H₂ is exergonic there). That is the subject of
-# the last section.
+# Further down, below its ΔG = 0 floor, the hydrogenotroph's reaction would
+# actually run **backwards** (CH₄ → CO₂ + H₂ is exergonic there). That is
+# the subject of the last section.
 #
 # The model assumes methanol is never limiting. In nature, methyl reducers
 # are limited by methyl compounds: they live in places such as the animal
@@ -1232,8 +1210,8 @@ print(
 #
 # ### Exercise
 #
-# 1. Raise `supply` to 1e-5 bar/h. Is the hydrogenotroph still excluded? Why?
-#    (Hint: compare supply ÷ *k* with its floor.)
+# 1. Raise `supply` to 1e-4 bar/h. Is the hydrogenotroph still excluded? Why?
+#    (Hint: compare supply ÷ *k* with its one-ion floor.)
 # 2. Give the hydrogenotroph a rate constant ten times larger. Does it win
 #    while H₂ is high? Does it still lose in the end?
 
@@ -1326,12 +1304,10 @@ figure, reverse_window = plot_syntrophy_window(
     points=121,
     show_quantum_band=False,
 )
-reverse_floors = floors_for(
-    [
-        (reverse, "Methane(aq)", "CH₄", "ANME", PALETTE["oxidation"]),
-        (sulfate_reducer, "SO4--", "SO₄²⁻", "sulfate reducer", PALETTE["reduction"]),
-    ]
-)
+reverse_floors = [
+    floor_for(reverse, "Methane(aq)", "ANME", PALETTE["oxidation"], name="CH₄"),
+    floor_for(sulfate_reducer, "SO4--", "sulfate reducer", PALETTE["reduction"], name="SO₄²⁻"),
+]
 draw_floors(figure.axes[0], reverse_floors)
 plt.show()
 print(
@@ -1375,7 +1351,7 @@ print(f"best shared: {shared:+.1f} kJ/mol per 2 e- each, at {pressure:.1e} bar")
 # Pure cultures of methanogens oxidise a small amount of the methane they
 # make, a process called trace methane oxidation (Zehnder & Brock 1979,
 # *J. Bacteriol.*). The direction of a reaction is set by the conditions,
-# not by the enzyme. The H₂ floor from section 5 is the boundary: above it
+# not by the enzyme. The ΔG = 0 floor from section 5 is the boundary: above it
 # CO₂ + H₂ → CH₄ pays, below it CH₄ → CO₂ + H₂ does.
 
 # %%
@@ -1433,5 +1409,6 @@ plt.show()
 # that sit above the line. **Type I** methanogens climb the line using H₂.
 # **Reverse methanogenesis** climbs down it, and needs somewhere to put the
 # electrons. Which of these happens is decided by concentrations, especially
-# the H₂ concentration, and the ten orders of magnitude between two H₂
-# floors are enough to decide which organisms can live in a place at all.
+# the H₂ concentration, and the seven and a half orders of magnitude
+# between two methanogens' one-ion H₂ floors are enough to decide which
+# organisms can live in a place at all.

@@ -12,6 +12,20 @@
 # affinity ladder that draws the entry, for a bar that cannot be read at face
 # value.
 #
+# ``turnover`` names the species one mole of which is one turnover of the
+# organism's catabolism. It sets the energy floor: one ion pumped (the
+# -20 kJ/mol energy quantum, Schink 1997) per turnover, never per electron
+# pair. The rule, applied to every entry:
+#
+#   * by default the substrate the organism oxidises (the donor);
+#   * where the donor is H2, the acceptor instead, because the pathway runs
+#     once per acceptor converted: one sulfate, one nitrate, one CO2 to CH4;
+#   * every methanogen per CH4, whatever its donor (the Na+-pumping methyl
+#     transfer runs once per CH4), and acetogens per acetate;
+#   * disproportionators and syntrophs per mole of their own substrate.
+#
+# Per 2 e-, one ion per CH4 is -5 kJ/mol, one per ethanol -10, one per H2 -20.
+#
 # A side may name several species, which is what lets *incomplete* oxidations
 # be catalogued: syntrophic propionate oxidation yields acetate and bicarbonate
 # together, in a ratio conservation cannot supply. Write such a side as a list,
@@ -27,6 +41,7 @@ metabolisms:
     group: aerobic respiration
     donor: [acetate, "CO2(aq)"]
     acceptor: ["H2O", "O2(aq)"]
+    turnover: "acetate"
     key_element: C
     note: Complete heterotrophic oxidation; the reference high-yield metabolism.
 
@@ -35,6 +50,7 @@ metabolisms:
     group: aerobic respiration
     donor: ["H2(g)", "H+"]
     acceptor: ["H2O", "O2(aq)"]
+    turnover: "O2(aq)"
     organisms: Cupriavidus, Hydrogenovibrio
 
   - name: aerobic_methanotrophy
@@ -42,6 +58,7 @@ metabolisms:
     group: aerobic respiration
     donor: [methane, "CO2(aq)"]
     acceptor: ["H2O", "O2(aq)"]
+    turnover: "methane"
     organisms: Methylococcus, Methylosinus
 
   - name: sulfide_oxidation_oxygen
@@ -49,6 +66,7 @@ metabolisms:
     group: sulfur oxidation
     donor: ["HS-", "SO4-2"]
     acceptor: ["H2O", "O2(aq)"]
+    turnover: "HS-"
     organisms: Beggiatoa, Thiobacillus
 
   - name: sulfur_oxidation_oxygen
@@ -56,12 +74,14 @@ metabolisms:
     group: sulfur oxidation
     donor: ["Sulfur(s)", "SO4-2"]
     acceptor: ["H2O", "O2(aq)"]
+    turnover: "Sulfur(s)"
 
   - name: ammonia_oxidation
     label: Ammonia oxidation (nitritation)
     group: nitrification
     donor: ["NH4+", "NO2-"]
     acceptor: ["H2O", "O2(aq)"]
+    turnover: "NH4+"
     organisms: Nitrosomonas, Nitrosopumilus
 
   - name: nitrite_oxidation
@@ -69,6 +89,7 @@ metabolisms:
     group: nitrification
     donor: ["NO2-", "NO3-"]
     acceptor: ["H2O", "O2(aq)"]
+    turnover: "NO2-"
     organisms: Nitrobacter, Nitrospira
 
   - name: comammox
@@ -76,6 +97,7 @@ metabolisms:
     group: nitrification
     donor: ["NH4+", "NO3-"]
     acceptor: ["H2O", "O2(aq)"]
+    turnover: "NH4+"
     organisms: Nitrospira inopinata
 
   - name: iron_oxidation_oxygen
@@ -83,6 +105,7 @@ metabolisms:
     group: metal oxidation
     donor: ["Fe+2", goethite]
     acceptor: ["H2O", "O2(aq)"]
+    turnover: "Fe+2"
     organisms: Gallionella, Mariprofundus
 
   - name: manganese_oxidation_oxygen
@@ -90,6 +113,7 @@ metabolisms:
     group: metal oxidation
     donor: ["Mn+2", pyrolusite]
     acceptor: ["H2O", "O2(aq)"]
+    turnover: "Mn+2"
 
   # --- nitrogen ---
   - name: denitrification_acetate
@@ -97,6 +121,7 @@ metabolisms:
     group: denitrification
     donor: [acetate, "CO2(aq)"]
     acceptor: ["N2(aq)", "NO3-"]
+    turnover: "acetate"
     key_element: C
 
   - name: denitrification_hydrogen
@@ -104,24 +129,28 @@ metabolisms:
     group: denitrification
     donor: ["H2(g)", "H+"]
     acceptor: ["N2(aq)", "NO3-"]
+    turnover: "NO3-"
 
   - name: denitrification_step_nitrate_nitrite
     label: "Denitrification step: nitrate to nitrite"
     group: denitrification
     donor: ["H2(g)", "H+"]
     acceptor: ["NO2-", "NO3-"]
+    turnover: "NO3-"
 
   - name: dnra
     label: Dissimilatory nitrate reduction to ammonium (DNRA)
     group: nitrogen
     donor: ["H2(g)", "H+"]
     acceptor: ["NH4+", "NO3-"]
+    turnover: "NO3-"
 
   - name: anammox
     label: Anaerobic ammonium oxidation (anammox)
     group: nitrogen
     donor: ["NH4+", "N2(aq)"]
     acceptor: ["N2(aq)", "NO2-"]
+    turnover: "NH4+"
     organisms: Brocadia, Kuenenia
 
   - name: sulfide_oxidation_nitrate
@@ -129,6 +158,7 @@ metabolisms:
     group: sulfur oxidation
     donor: ["HS-", "SO4-2"]
     acceptor: ["N2(aq)", "NO3-"]
+    turnover: "HS-"
     organisms: Thiobacillus denitrificans
 
   # --- metal reduction ---
@@ -137,6 +167,7 @@ metabolisms:
     group: metal reduction
     donor: [acetate, "CO2(aq)"]
     acceptor: ["Fe+2", ferrihydrite]
+    turnover: "acetate"
     key_element: C
     organisms: Geobacter, Shewanella
 
@@ -145,6 +176,7 @@ metabolisms:
     group: metal reduction
     donor: ["H2(g)", "H+"]
     acceptor: ["Fe+2", goethite]
+    turnover: "goethite"
     note: Crystalline Fe(III) is far less favourable than ferrihydrite.
 
   - name: manganese_reduction_acetate
@@ -152,6 +184,7 @@ metabolisms:
     group: metal reduction
     donor: [acetate, "CO2(aq)"]
     acceptor: ["Mn+2", pyrolusite]
+    turnover: "acetate"
     key_element: C
 
   # --- sulfate reduction ---
@@ -160,6 +193,7 @@ metabolisms:
     group: sulfate reduction
     donor: ["H2(g)", "H+"]
     acceptor: ["HS-", "SO4-2"]
+    turnover: "SO4-2"
     organisms: Desulfovibrio, Archaeoglobus
 
   - name: acetotrophic_sulfate_reduction
@@ -167,6 +201,7 @@ metabolisms:
     group: sulfate reduction
     donor: [acetate, "CO2(aq)"]
     acceptor: ["HS-", "SO4-2"]
+    turnover: "acetate"
     key_element: C
     organisms: Desulfobacter
 
@@ -175,6 +210,7 @@ metabolisms:
     group: sulfate reduction
     donor: [lactate, "CO2(aq)"]
     acceptor: ["HS-", "SO4-2"]
+    turnover: "lactate"
     key_element: C
 
   - name: sulfur_reduction_hydrogen
@@ -182,6 +218,7 @@ metabolisms:
     group: sulfur reduction
     donor: ["H2(g)", "H+"]
     acceptor: ["HS-", "Sulfur(s)"]
+    turnover: "Sulfur(s)"
 
   # --- methanogenesis and methane oxidation ---
   - name: hydrogenotrophic_methanogenesis
@@ -189,6 +226,7 @@ metabolisms:
     group: methanogenesis
     donor: ["H2(g)", "H+"]
     acceptor: [methane, "CO2(aq)"]
+    turnover: "methane"
     organisms: Methanobacterium, Methanocaldococcus
 
   - name: acetoclastic_methanogenesis
@@ -196,6 +234,7 @@ metabolisms:
     group: methanogenesis
     donor: [acetate, "CO2(aq)"]
     acceptor: [methane, "CO2(aq)"]
+    turnover: "methane"
     key_element: C
     organisms: Methanosarcina, Methanosaeta
     note: >-
@@ -217,6 +256,7 @@ metabolisms:
     group: methanogenesis
     donor: [methanol, "CO2(aq)"]
     acceptor: [methane, methanol]
+    turnover: "methane"
     key_element: C
 
   # The rest of the methanogenic substrates. The methyl compounds are
@@ -240,6 +280,7 @@ metabolisms:
     group: methanogenesis
     donor: [formate, "CO2(aq)"]
     acceptor: [methane, "CO2(aq)"]
+    turnover: "methane"
     key_element: C
     organisms: Methanobacterium formicicum, Methanococcus
 
@@ -248,6 +289,7 @@ metabolisms:
     group: methanogenesis
     donor: ["H2(g)", "H+"]
     acceptor: [methane, methanol]
+    turnover: "methane"
     key_element: C
     organisms: Methanosphaera, Methanomassiliicoccus
     note: >-
@@ -260,6 +302,7 @@ metabolisms:
     group: methanogenesis
     donor: [methylammonium, ["CO2(aq)", "NH4+"]]
     acceptor: [[methane, "NH4+"], methylammonium]
+    turnover: "methane"
     key_element: C
     organisms: Methanosarcina, Methanococcoides
     note: >-
@@ -274,6 +317,7 @@ metabolisms:
     group: methanogenesis
     donor: [DMS, [["CO2(aq)", 2], ["HS-", 1]]]
     acceptor: [[[methane, 2], ["HS-", 1]], DMS]
+    turnover: "methane"
     key_element: C
     organisms: Methanolobus, Methanomethylovorans
     note: DMS from the OBIGT import (Schulte 2010).
@@ -283,6 +327,7 @@ metabolisms:
     group: methane oxidation
     donor: [methane, "CO2(aq)"]
     acceptor: ["HS-", "SO4-2"]
+    turnover: "methane"
     organisms: ANME archaea with sulfate-reducing partners
     note: Operates within a few kJ/mol of equilibrium in situ.
 
@@ -293,6 +338,7 @@ metabolisms:
     group: methane oxidation
     donor: [methane, "CO2(aq)"]
     acceptor: ["NO2-", "NO3-"]
+    turnover: "methane"
     key_element: C
     organisms: Candidatus Methanoperedens nitroreducens (ANME-2d)
 
@@ -301,6 +347,7 @@ metabolisms:
     group: methane oxidation
     donor: [methane, "CO2(aq)"]
     acceptor: ["Fe+2", ferrihydrite]
+    turnover: "methane"
     key_element: C
     organisms: Candidatus Methanoperedens ferrireducens
 
@@ -309,6 +356,7 @@ metabolisms:
     group: methane oxidation
     donor: [methane, "CO2(aq)"]
     acceptor: ["Mn+2", pyrolusite]
+    turnover: "methane"
     key_element: C
     organisms: Candidatus Methanoperedens manganireducens
 
@@ -318,6 +366,7 @@ metabolisms:
     group: acetogenesis
     donor: ["H2(g)", "H+"]
     acceptor: [acetate, "CO2(aq)"]
+    turnover: "acetate"
     key_element: C
     organisms: Acetobacterium, Clostridium ljungdahlii
 
@@ -331,6 +380,7 @@ metabolisms:
     group: syntrophy
     donor: ["Propanoate(aq)", ["Acetate", "HCO3-"]]
     acceptor: ["H2(g)", "H+"]
+    turnover: "Propanoate(aq)"
     key_element: C
     organisms: Syntrophobacter
     note: >-
@@ -342,6 +392,7 @@ metabolisms:
     group: syntrophy
     donor: ["Butanoate(aq)", [["Acetate", 2]]]
     acceptor: ["H2(g)", "H+"]
+    turnover: "Butanoate(aq)"
     key_element: C
     organisms: Syntrophomonas
     note: >-
@@ -352,6 +403,7 @@ metabolisms:
     group: syntrophy
     donor: ["Ethanol(aq)", ["Acetate"]]
     acceptor: ["H2(g)", "H+"]
+    turnover: "Ethanol(aq)"
     key_element: C
     organisms: the S organism of Methanobacillus omelianskii, Syntrophotalea (formerly Pelobacter) carbinolica
     note: >-
@@ -374,6 +426,7 @@ metabolisms:
     group: arsenic reduction
     donor: ["H2(g)", "H+"]
     acceptor: ["As(III)", "As(V)"]
+    turnover: "As(V)"
     key_element: As
     organisms: Sulfurospirillum barnesii, Desulfitobacterium
     note: Dissimilatory arsenate reduction (DARP), not the detoxifying ars operon.
@@ -383,6 +436,7 @@ metabolisms:
     group: arsenic reduction
     donor: [acetate, "CO2(aq)"]
     acceptor: ["As(III)", "As(V)"]
+    turnover: "acetate"
     key_element: C
     organisms: Chrysiogenes arsenatis, Desulfotomaculum auripigmentum
 
@@ -391,6 +445,7 @@ metabolisms:
     group: arsenic reduction
     donor: ["Lactate(aq)", ["Acetate", "CO2(aq)"]]
     acceptor: ["As(III)", "As(V)"]
+    turnover: "Lactate(aq)"
     key_element: C
     organisms: Shewanella sp. ANA-3, Sulfurospirillum
     note: >
@@ -403,6 +458,7 @@ metabolisms:
     group: arsenic oxidation
     donor: ["As(III)", "As(V)"]
     acceptor: ["H2O", "O2(aq)"]
+    turnover: "As(III)"
     key_element: As
     organisms: Rhizobium sp. NT-26, Thiomonas
 
@@ -411,6 +467,7 @@ metabolisms:
     group: arsenic oxidation
     donor: ["As(III)", "As(V)"]
     acceptor: ["NO2-", "NO3-"]
+    turnover: "As(III)"
     key_element: As
     organisms: Alkalilimnicola ehrlichii MLHE-1
     note: Anaerobic chemolithotrophic arsenite oxidation, found in Mono Lake.
@@ -431,6 +488,7 @@ metabolisms:
     group: carbon fixation
     donor: ["As(III)", "As(V)"]
     acceptor: ["Biomass(aq)", "CO2(aq)"]
+    turnover: "As(III)"
     key_element: C
     organisms: Rhizobium sp. NT-26, Alkalilimnicola ehrlichii MLHE-1
     note: >
@@ -449,6 +507,7 @@ metabolisms:
     group: metalloid reduction
     donor: ["H2(g)", "H+"]
     acceptor: ["SeO3--", "SeO4--"]
+    turnover: "SeO4--"
     key_element: Se
     organisms: Thauera selenatis, Sulfurospirillum barnesii
     note: Se(VI) to Se(IV); the first step of the selenium reduction chain.
@@ -458,6 +517,7 @@ metabolisms:
     group: metalloid reduction
     donor: [acetate, "CO2(aq)"]
     acceptor: ["SeO3--", "SeO4--"]
+    turnover: "acetate"
     key_element: C
     organisms: Thauera selenatis
 
@@ -466,6 +526,7 @@ metabolisms:
     group: metalloid reduction
     donor: ["H2(g)", "H+"]
     acceptor: ["Se", "SeO3--"]
+    turnover: "SeO3--"
     key_element: Se
     note: >
       Se(IV) to Se(0). The product is insoluble red elemental selenium, which
@@ -478,6 +539,7 @@ metabolisms:
     group: metal reduction
     donor: [acetate, "CO2(aq)"]
     acceptor: ["Cr+++", "CrO4--"]
+    turnover: "acetate"
     key_element: C
     organisms: Shewanella oneidensis, Desulfovibrio vulgaris
     note: Cr(VI) is soluble and carcinogenic; Cr(III) precipitates as hydroxide.
@@ -487,6 +549,7 @@ metabolisms:
     group: metal reduction
     donor: [acetate, "CO2(aq)"]
     acceptor: [Uraninite, "UO2++"]
+    turnover: "acetate"
     key_element: C
     organisms: Geobacter sulfurreducens, Desulfovibrio
     note: >
@@ -509,6 +572,7 @@ metabolisms:
     group: disproportionation
     donor: ["Sulfur(s)", "SO4--"]
     acceptor: ["HS-", "Sulfur(s)"]
+    turnover: "Sulfur(s)"
     key_element: S
     organisms: Desulfocapsa sulfoexigens, Desulfobulbus propionicus
     note: >-
@@ -522,6 +586,7 @@ metabolisms:
     group: disproportionation
     donor: ["SO3--", "SO4--"]
     acceptor: ["HS-", "SO3--"]
+    turnover: "SO3--"
     key_element: S
     organisms: Desulfocapsa, Desulfovibrio sulfodismutans
     note: >-
@@ -534,6 +599,7 @@ metabolisms:
     group: disproportionation
     donor: ["S2O3--", "SO4--"]
     acceptor: ["HS-", "S2O3--"]
+    turnover: "S2O3--"
     key_element: S
     organisms: Desulfocapsa, Desulfobulbus
     note: >-
@@ -548,6 +614,7 @@ metabolisms:
     group: metal oxidation
     donor: ["Fe++", "Goethite"]
     acceptor: ["N2(aq)", "NO3-"]
+    turnover: "Fe++"
     organisms: Acidovorax, Pseudogulbenkiania
     note: >-
       Anaerobic iron oxidation, and the reason ferric oxides form in sediment
@@ -559,6 +626,7 @@ metabolisms:
     group: metal reduction
     donor: ["H2(g)", "H+"]
     acceptor: ["Mn++", "Pyrolusite"]
+    turnover: "Pyrolusite"
     organisms: Shewanella, Geobacter
     note: >-
       The strongest acceptor a sediment normally has after oxygen and
@@ -571,6 +639,7 @@ metabolisms:
     group: methane oxidation
     donor: [methane, "CO2(aq)"]
     acceptor: ["N2(aq)", "NO2-"]
+    turnover: "methane"
     key_element: C
     organisms: Candidatus Methylomirabilis oxyfera
     note: >-
@@ -585,6 +654,7 @@ metabolisms:
     group: syntrophy
     donor: [acetate, "HCO3-"]
     acceptor: ["H2(g)", "H+"]
+    turnover: "acetate"
     key_element: C
     organisms: Clostridium ultunense, Thermacetogenium phaeum
     note: >-
@@ -599,6 +669,7 @@ metabolisms:
     group: metalloid reduction
     donor: [acetate, "CO2(aq)"]
     acceptor: ["Se", "SeO3--"]
+    turnover: "acetate"
     key_element: C
     organisms: Bacillus selenitireducens, Thauera selenatis
     note: >-
@@ -610,6 +681,7 @@ metabolisms:
     group: metalloid reduction
     donor: ["H2(g)", "H+"]
     acceptor: ["Cr+++", "CrO4--"]
+    turnover: "CrO4--"
     organisms: Shewanella oneidensis, Desulfovibrio vulgaris
     note: >-
       Cr(VI) to Cr(III): soluble carcinogen to nearly insoluble hydroxide.
@@ -626,6 +698,7 @@ metabolisms:
     group: carbon fixation
     donor: ["Fe++", "Fe(OH)3"]
     acceptor: ["Biomass(aq)", "CO2(aq)"]
+    turnover: "Fe++"
     key_element: C
     organisms: Rhodobacter ferrooxidans SW2, Chlorobium ferrooxidans
     note: >-
@@ -639,6 +712,7 @@ metabolisms:
     group: carbon fixation
     donor: ["NO2-", "NO3-"]
     acceptor: ["Biomass(aq)", "CO2(aq)"]
+    turnover: "NO2-"
     key_element: C
     organisms: Thiocapsa, Rhodopseudomonas
     note: >-

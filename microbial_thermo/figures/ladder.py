@@ -5,9 +5,16 @@ Where the redox tower shows what is *possible* from standard potentials, this
 shows what actually pays under a particular measured water chemistry -- which is
 how redox zonation arises in a sediment rather than being asserted.
 
-The x axis is kJ/mol, so ATP equivalents are a genuine second axis here, and the
-biological energy quantum is a shaded band. Bars crossing into the band are
-exergonic but probably too weakly so to conserve energy.
+The x axis is kJ/mol, so ATP equivalents are a genuine second axis here.
+
+Each bar carries a tick at **its own** energy floor: one ion pumped (the
+-20 kJ/mol energy quantum) per turnover of the organism's substrate, put on
+this per-electron axis. A methanogen (one CH4 per 8 e-) has its tick at
+-2.5 kJ/mol e-, an iron oxidiser (one Fe2+ per e-) at -20. A bar that stops
+short of its tick is exergonic but does not pay for one ion per turnover.
+Until 10 December 2026 the ladder shaded a single band from 0 to -20 instead,
+which on a per-electron axis is one ion per *electron* and matched no
+organism.
 """
 
 from __future__ import annotations
@@ -95,26 +102,11 @@ def plot_affinity_ladder(
     )
     ax.axvline(0.0, color=PALETTE["annotation"], linewidth=1.0, zorder=4)
 
-    # The band between zero and the energy quantum: exergonic but too weak.
-    ax.axvspan(
-        min(0.0, quantum),
-        max(0.0, quantum),
-        color=PALETTE["quantum_band"],
-        alpha=0.22,
-        zorder=1,
-    )
-    # Label the band beneath the bars, where nothing can collide with it.
-    ax.annotate(
-        f"below the biological energy quantum ({quantum:g} kJ/mol)",
-        xy=(quantum / 2.0, -0.9),
-        xycoords=("data", "data"),
-        fontsize=SIZES["annotation"] - 1,
-        color=PALETTE["muted"],
-        ha="center",
-        va="top",
-        annotation_clip=False,
-    )
-    ax.set_ylim(-1.6, len(values) - 0.3)
+    floors = _floor_ticks(ax, usable, quantum)
+    if floors:
+        # The key goes first in the footnote block, so it cannot collide.
+        footnotes.insert(0, FLOOR_KEY.format(quantum=quantum))
+    ax.set_ylim(-0.8, len(values) - 0.3)
 
     ax.grid(axis="x", color=PALETTE["grid"], linewidth=0.6, zorder=0)
     ax.set_axisbelow(True)
@@ -152,6 +144,41 @@ def plot_affinity_ladder(
     if save is not None:
         _save(fig, save, formats, dpi)
     return fig
+
+
+#: The key to the floor ticks, printed under every ladder that has them.
+FLOOR_KEY = (
+    "| tick: one ion ({quantum:g} kJ/mol) per turnover of the organism's own substrate, "
+    "put per electron. A bar short of its tick does not pay for one ion."
+)
+
+#: Floor column of :func:`~microbial_thermo.library.energy_table`, at -20 kJ/mol.
+_FLOOR_COLUMN = "floor per e- (kJ/mol)"
+_TABLE_ION_KJ = -20.0
+
+
+def _floor_ticks(ax, usable, quantum):
+    """A tick across each bar at that metabolism's one-ion floor.
+
+    The table's floors are at -20 kJ/mol per ion; a different
+    ``energy_quantum`` rescales them. Returns the tick positions, empty when
+    the table has no floor column (one built by hand).
+    """
+    if _FLOOR_COLUMN not in usable:
+        return []
+    floors = (usable[_FLOOR_COLUMN] * (quantum / _TABLE_ION_KJ)).tolist()
+    for position, floor in enumerate(floors):
+        if floor != floor:  # NaN: no turnover species
+            continue
+        ax.vlines(
+            floor,
+            position - 0.46,
+            position + 0.46,
+            color=PALETTE["annotation"],
+            linewidth=1.6,
+            zorder=5,
+        )
+    return floors
 
 
 def _mark_ladder_notes(usable):

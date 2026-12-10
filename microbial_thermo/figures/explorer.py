@@ -53,6 +53,8 @@ def plot_energy_explorer(
     energy_quantum=None,
     save_html: str | Path | None = None,
     title: str | None = None,
+    turnover: str | None = None,
+    organism: str | None = None,
 ):
     """Build the interactive explorer for ``reaction``.
 
@@ -60,6 +62,13 @@ def plot_energy_explorer(
     aqueous species. Returns a Plotly figure; call ``fig.show(config=...)``
     with :data:`SVG_CONFIG` to get the SVG download button, or pass
     ``save_html`` to write a standalone file that already has it.
+
+    ``turnover`` names the organism's substrate (any species in the
+    reaction, e.g. the curated entry's ``Metabolism.turnover``); the figure
+    then draws its floor, one ion of ``energy_quantum`` per turnover, labelled
+    with ``organism``. Without it only the zero line is drawn. Until
+    10 December 2026 a band from 0 to -20 kJ/mol per reaction *as written*
+    was drawn instead, which matched no organism's turnover.
     """
     import plotly.graph_objects as go
 
@@ -106,7 +115,7 @@ def plot_energy_explorer(
         showlegend=False,
     )
 
-    _add_reference_lines(figure, quantum, per_electron, results)
+    _add_reference_lines(figure, reaction, quantum, per_electron, turnover, organism)
     _add_atp_axis(figure, results, per_electron, per_atp)
 
     if save_html is not None:
@@ -150,20 +159,18 @@ def _dropdown(results):
     }
 
 
-def _add_reference_lines(figure, quantum, per_electron, results):
-    """Zero line and the biological-energy-quantum band."""
-    limit = quantum / results[0].n_electrons if per_electron else quantum
+def _add_reference_lines(figure, reaction, quantum, per_electron, turnover, organism):
+    """Zero line, and the organism's one-ion floor when its substrate is named."""
+    from .floors import Floor, draw_floors_plotly, floor_for
+
     figure.add_hline(y=0.0, line={"color": PALETTE["annotation"], "width": 1})
-    figure.add_hrect(
-        y0=min(0.0, limit),
-        y1=max(0.0, limit),
-        fillcolor=PALETTE["quantum_band"],
-        opacity=0.18,
-        line_width=0,
-        annotation_text="below the biological energy quantum",
-        annotation_position="top left",
-        annotation={"font": {"size": 10, "color": PALETTE["muted"]}},
-    )
+    if turnover is None:
+        return
+    floor = floor_for(reaction, turnover, organism or "organism", energy_per_ion=quantum)
+    if per_electron:
+        n = float(reaction.n_electrons)
+        floor = Floor(floor.value / n, floor.colour, f"{floor.note}, {floor.value / n:.3g} per e⁻")
+    draw_floors_plotly(figure, [floor])
 
 
 def _add_atp_axis(figure, results, per_electron, per_atp):

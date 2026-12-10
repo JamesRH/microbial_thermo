@@ -871,7 +871,7 @@ check on the log K route — **except manganese**, which evaluates to
 
 ### The curated metabolism library
 
-Fifty-three named metabolisms, so you need not remember which couples to pair.
+Sixty named metabolisms, so you need not remember which couples to pair.
 Nothing thermodynamic is stored — energies are computed at whatever conditions
 you ask for.
 
@@ -896,6 +896,35 @@ outrank acetate-driven sulfate reduction, which pays 3.6 times as much per
 acetate. Ladders mark its bar with a † and say so in a footnote, through the
 entry's `ladder_note` field. The methyl disproportionations, which have no
 competitor for their donor, count the 2 e⁻ per CH₄ their methyls move (#30).
+
+#### Energy floors: one ion per turnover
+
+Exergonic is not enough to live on. A cell conserves energy by pumping ions,
+and one H⁺ or Na⁺ costs about −20 kJ/mol (Schink 1997). It cannot pump a
+fraction of one, so an organism needs at least one ion per turnover of **its
+own substrate**. Every curated entry names that species in a `turnover:`
+field, and the library puts the floor on the reaction's own axis:
+
+$$\Delta G_\text{floor} = -20\ \text{kJ/mol} \times \nu_\text{turnover}$$
+
+```python
+from microbial_thermo.library import ion_floor, metabolism, turnovers
+
+built = reaction("hydrogenotrophic_methanogenesis", conditions)   # per 2 e-
+turnovers(built, "methane")                       # 0.25: a quarter of a CH4
+ion_floor(built, "methane")                       # -5.0 kJ/mol per 2 e-
+metabolism("syntrophic_ethanol_oxidation").turnover   # 'Ethanol(aq)': -10 per 2 e-
+energy_table(conditions)[["name", "turnover", "ions per turnover"]]
+```
+
+`energy_table` adds `turnover`, `dG per turnover (kJ/mol)`, `ions per
+turnover` (1.0 is exactly the floor) and `floor per e- (kJ/mol)`. How the
+turnover species was chosen is written at the top of `reactions.yaml`: the
+donor by default; the acceptor where the donor is H₂ (one sulfate, one
+nitrate); one CH₄ for every methanogen and one acetate for an acetogen.
+A single band at −20 per electron pair, which this library drew until
+December 2026, matches no organism: per 2 e⁻ a methanogen's floor is −5 and
+an ethanol oxidiser's −10.
 
 The **disproportionation** group is the odd one: donor and acceptor are the
 same element, no external partner. Sulfur does it at three oxidation states,
@@ -944,12 +973,16 @@ plot_half_reactions(reaction, at_conditions=True)         # E and ΔG at the rea
 plot_redox_tower(reaction, save="figures/tower")          # SVG + PNG
 plot_affinity_ladder(conditions, save="figures/ladder")   # SVG + PNG
 fig = plot_energy_explorer(reaction, save_html="figures/explorer")
+fig = plot_energy_explorer(methanogenesis, turnover="methane", organism="methanogen")  # + its floor
 ```
 
 The **affinity ladder** is the counterpart to the tower: where the tower shows
 what is possible from standard potentials, the ladder shows what actually pays
-under one measured water chemistry, with the energy-quantum band drawn across
-it. Its x axis is kJ/mol, so ATP equivalents are a genuine second axis there.
+under one measured water chemistry. Each bar carries a tick at that
+metabolism's own floor, one ion per turnover put on the per-electron axis
+(−2.5 kJ/mol e⁻ for a methanogen, −20 for an iron oxidiser); a bar that
+stops short of its tick does not pay for one ion. Its x axis is kJ/mol, so
+ATP equivalents are a genuine second axis there.
 
 The half-reaction figure reports **standard values** (E°′ over E°, and
 ΔE°′ and ΔG°′ in the title) unless told otherwise, even for a reaction built
@@ -1020,10 +1053,26 @@ chemistry rather than of how finely the axis was sampled — a 13-point and a
 25-point grid agree to six decimal places.
 
 `best_shared` gives the pressure at which the *worse-off* partner does best,
-and what it gets there. For propionate against hydrogenotrophic methanogenesis
-at pH 7 that is −5.5 kJ/mol: at any hydrogen pressure, one partner or the other
-is doing at least that badly, which is well inside the energy-quantum band.
-That is the figure's point.
+and what it gets there, per electron pair. For propionate against
+hydrogenotrophic methanogenesis at pH 7 that is −5.5 kJ/mol on the default
+grid. Whether that pays depends on each partner's turnover, so count ions:
+
+```python
+from microbial_thermo.figures.floors import floor_for_metabolism
+
+floors = [floor_for_metabolism("syntrophic_propionate_oxidation", producer),
+          floor_for_metabolism("hydrogenotrophic_methanogenesis", consumer)]
+figure, window = plot_syntrophy_window(producer, consumer, floors=floors)
+
+moved = (1 / 3, 1 / 4)            # propionate and CH4 per 2 e-; see library.turnovers
+window.even_ions(*moved)          # (1.6e-05, 0.95): both get 0.95 ions per turnover
+window.ion_thresholds(*moved)     # (1.76e-05, 1.42e-05): methanogen above, oxidiser below
+```
+
+No hydrogen pressure pays both partners one ion per turnover: the methanogen
+needs more than 1.76 × 10⁻⁵ bar, the propionate oxidiser less than
+1.42 × 10⁻⁵. That is the figure's point. `show_quantum_band=True` restores
+the old band from 0 to −20, off by default because it is no organism's floor.
 
 Both partners must be normalised to the same electron count; sharing a y axis
 between a per-6-electron and a per-8-electron free energy would look fine and
@@ -1492,7 +1541,7 @@ textbook's conventions as truth.
 ## Development
 
 ```bash
-python -m unittest discover -s tests     # 798 tests, ~230 s plugged in
+python -m unittest discover -s tests     # 823 tests, ~230 s plugged in
 MT_SKIP_NOTEBOOKS=1 python -m unittest discover -s tests   # skip the slow notebook runs
 ruff format microbial_thermo tests
 ruff check microbial_thermo tests
@@ -1549,11 +1598,10 @@ the digits written, so a file saying 24, 25, 26, 27 rendered as 18, 19, 20, 21
 and nobody reading GitHub saw the numbers this repo cites. They are plain
 bullets with literal `#N` labels now, which render the same everywhere.
 
-**Next up:** corrections before new figures (agreed 1 November 2026). #30,
-#31, #32 and #34 are done; next is **#29** (per-ion energy floors), which
-corrects claims the notebooks currently teach. #29–#34 are corrections
-found while building notebook 13. The new figures come after them: #35 and
-#36 are small, #37 is the redox-cycle diagram. The older items are
+**Next up:** the corrections agreed on 1 November 2026 (#29–#32 and #34) are done,
+#29 on 10 December. The new figures come next: #35 and #36 are small, #37 is
+the redox-cycle diagram. #40 finishes #29's correction on the tower and the
+light budget. The older items are
 independent of each other, and **9** (two-dimensional contours) and **15**
 (uncertainty propagation) are the two that would add most to the figures that
 now exist.
@@ -1588,6 +1636,7 @@ now exist.
 | 34 | Frost footnotes share one block; the key says "other species at the same state" | `figures/frost.py`, `figures/interactive_element.py`, `tests/test_frost.py`, notebook 13 |
 | 32 | Attributions checked: the S organism is not *Syntrophus*; notebook 13's sources verified | `reactions.yaml`, notebook 13 |
 | 31 | Methylammonium, and the di- and trimethylamines, from OBIGT's joule rows | `data/external/obigt_organic_aq_joule.csv`, `external.py`, `acid_base.yaml`, `tests/test_external.py`, `tests/test_methanogenesis.py`, notebooks 03 and 13 |
+| 29 | Per-ion energy floors: a `turnover:` species per metabolism, floors on the syntrophy window, explorer and ladder; notebook claims recomputed | `reactions.yaml`, `library.py`, `figures/floors.py`, `tests/test_energy_floors.py`, notebooks 02, 03, 07 and 13 |
 
 ### Tier 1 — small, and builds directly on what exists
 
@@ -1634,23 +1683,6 @@ now exist.
    digitised; that should settle it. `Biomass(aq)` is on the unverified list
    **permanently** and correctly: ⟨CH₂O⟩ is a modelling placeholder, not a
    compound.
-- **#29 · Per-ion energy floors, library-wide.** The −20 kJ/mol energy quantum
-   is Schink's cost of pumping *one ion*, so an organism's floor is one ion
-   per turnover of its own substrate. The library draws it at −20 per reaction
-   *as written* (per 2 e⁻), which matches no organism: per 2 e⁻ it should be
-   −10 for an ethanol oxidiser and −5 for a methanogen. Notebook 13 draws
-   per-organism floors by hand. The affinity ladder is further off still: it
-   draws the band from 0 to −20 on a *per-electron* axis, which is −40 per
-   2 e⁻. Add a `turnover:` species to each curated
-   metabolism in `reactions.yaml`, move notebook 13's helpers (`turnovers`,
-   `floors_for`, `draw_floors`, `draw_floors_plotly`) into the library, and let
-   the syntrophy window, explorer and affinity ladder draw them. **Two
-   notebooks make claims that change** and must be recomputed, not
-   reworded: 02's propionate window ("neither partner is guaranteed one
-   quantum" — per ion the methanogen clears ~1.1 ions per CH₄ and the
-   propionate oxidiser gets ~0.8 per propionate), and 07's sulfur
-   disproportionation ("inside the quantum until about 5 × 10⁻⁶", which
-   compares −20 against ΔG per mol S).
 - **#33 · Notebook-run watchdog and faster notebook tests** — *partly done*.
    The watchdog is in (see the Completed table). A kernel that is running a
    cell but has used under 5 % of a CPU for 30 s is killed and retried, so a
@@ -1669,6 +1701,13 @@ now exist.
    diagram, and link the pages from `index.html`. Hydroxylamine and the
    25 °C-only minerals drop out at any other temperature, and the exported
    page already says so.
+- **#40 · Per-ion verdicts on the tower and the light budget.** #29 left
+   two places that still compare a reaction *as written* with −20 kJ/mol:
+   the redox tower's side panel and scale bar ("above/below the biological
+   energy quantum", 0.104 V at 2 e⁻), and `light_budget` /
+   `photons_required`, which count photons down to −20 per reaction. Both take
+   a bare `Reaction`, which does not know its organism's turnover, so each
+   needs a `turnover=` argument like the explorer's.
 - **#36 · Bjerrum plots.** The fraction of each form against pH for every
    acid–base family of an element (`speciation.default_families()`), as a
    separate static figure beside its Eh–pH diagram. Each vertical boundary

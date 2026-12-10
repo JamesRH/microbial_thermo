@@ -168,9 +168,10 @@ class TestWindow(unittest.TestCase):
         worse = np.maximum(self.window.producer_delta_g, self.window.consumer_delta_g)
         self.assertAlmostEqual(shared, float(worse.min()))
 
-    def test_the_partnership_lives_inside_the_energy_quantum(self):
-        """The biological punchline: neither partner can be guaranteed even
-        one quantum, which is why syntrophs grow so slowly."""
+    def test_the_best_shared_energy_is_a_few_kilojoules_per_electron_pair(self):
+        """Exergonic for both, but only just. Whether that pays for an ion is
+        a per-turnover question, tested in ``test_energy_floors.py``: -20
+        kJ/mol per electron pair is no organism's floor."""
         _, shared = self.window.best_shared
         self.assertLess(shared, 0.0)
         self.assertGreater(shared, -20.0)

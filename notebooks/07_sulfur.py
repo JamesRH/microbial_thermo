@@ -133,21 +133,38 @@ for activity in activities:
     found = [e for e in diagram.disproportionation() if e.species == "Sulfur(s)"]
     energies.append(found[0].delta_g if found else 0.0)
 
+ION_KJ = -20.0  # kJ/mol to pump one H+ or Na+ (Schink 1997)
+one_ion_below = 10 ** np.interp(ION_KJ, energies, np.log10(activities))
+
 figure, ax = plt.subplots(figsize=(8.0, 4.8))
 ax.semilogx(activities, energies, linewidth=2.0, color="#1F6FB4")
-ax.axhspan(-20.0, 0.0, color="#E8B84B", alpha=0.2, label="inside the biological energy quantum")
+ax.axhline(
+    ION_KJ,
+    color="#B7472A",
+    linestyle=(0, (5, 3)),
+    linewidth=1.4,
+    label="one ion per S⁰ turned over (−20 kJ/mol S)",
+)
 ax.axhline(0.0, color="#333333", linewidth=0.9)
 ax.set_xlabel("dissolved sulfur activity")
 ax.set_ylabel("ΔG of disproportionation\n(kJ per mol S)")
 ax.set_title("4 S⁰ + 4 H₂O → 3 HS⁻ + SO₄²⁻ + 5 H⁺ at pH 7", fontsize=12)
 ax.legend(frameon=False, fontsize=9)
 plt.show()
+print(f"one ion per S0 below an activity of {one_ion_below:.1e}")
 
 # %% [markdown]
 # The reaction turns exergonic at about 1.7 × 10⁻², but exergonic is not the
-# same as *useful*: the curve stays inside the biological energy quantum — the
-# shaded band, roughly the least free energy thought to sustain a cell — until
-# the activity falls below about 5 × 10⁻⁶.
+# same as *useful*. A cell conserves energy by pumping ions, about −20 kJ/mol
+# each (Schink 1997), and cannot pump a fraction of one, so it needs at least
+# one ion per turnover of its substrate: −20 kJ per mole of S⁰ here. The
+# curve clears that only below an activity of about 5 × 10⁻⁶.
+#
+# The turnover is an assumption, and the library's catalogue states it
+# (`turnover:` in `reactions.yaml`). If the cell instead pumped one ion per
+# *sulfate* made, a quarter of the sulfur, the floor would be −5 kJ per
+# mole of S and the activity would only need to fall below about
+# 2 × 10⁻³. Per S⁰ is the stricter reading.
 #
 # That is the quantitative version of the textbook statement that sulfur
 # disproportionators **need a sulfide sink**. Precipitating FeS keeps sulfide
@@ -464,7 +481,7 @@ print(
 # ### Why an iron-rich sediment is the habitat
 #
 # Put the pieces together. Disproportionation needs the sulfide drawn below
-# about 10⁻⁵ to clear the biological energy quantum. The thing that draws
+# about 5 × 10⁻⁶ to pay for one ion per S⁰. The thing that draws
 # sulfide down in a real sediment is **iron**, precipitating FeS and
 # ultimately pyrite. So the organism does not merely tolerate iron — it
 # requires an iron supply, and the rate of its metabolism is set by a mineral

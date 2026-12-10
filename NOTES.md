@@ -18,7 +18,7 @@ It must be **sourced**. `pygcc` comes from PyPI (not conda-forge) and is the one
 sanctioned `pip` in the project.
 
 ```bash
-python -m unittest discover -s tests     # full suite, 798 tests, ~220 s plugged in
+python -m unittest discover -s tests     # full suite, 823 tests, ~220 s plugged in
 MT_SKIP_NOTEBOOKS=1 python -m unittest discover -s tests   # ~95 s
 python tests/test_balance.py             # one file, seconds — use this while iterating
 ruff format microbial_thermo tests && ruff check microbial_thermo tests
@@ -575,15 +575,23 @@ predicted all 900-odd GWB species and then kept the 76 shipped ones (now
 filtered first, 259 s -> ~20 s), and notebook execution, of which 13 and 02
 are the bulk.
 
-**The energy quantum is per ion, and the library draws it per reaction as
-written.** -20 kJ/mol is Schink's cost of pumping one H+ or Na+, so the floor
-for an organism is one ion per turnover of *its own substrate*: -10 per 2 e-
-for an ethanol oxidiser, -5 per 2 e- for a methanogen (one CH4 per 8 e-).
-The shared band at -20 per 2 e- matches neither. Notebook 13 draws
-per-organism floors and turns the band off (`show_quantum_band=False`).
-Notebooks 02 and 07 still use the band, and both make claims ("neither
-partner is guaranteed one quantum"; "inside the quantum until 5e-6") that
-change under the per-ion reading.
+**The energy quantum is per ion (#29, 10 December 2026, branch
+`ai/claude/per-ion-floors`).** -20 kJ/mol is
+Schink's cost of one H+ or Na+, so an organism's floor is one ion per
+turnover of its own substrate. Every `reactions.yaml` entry now has
+`turnover:` (rule in the file header: donor by default; acceptor when the
+donor is H2; CH4 for every methanogen; acetate for acetogens). `library.turnovers`,
+`ion_floor`, `energy_table` columns, `figures/floors.py`, ladder ticks,
+`floors=` on the syntrophy figures, `turnover=` on the explorer; the band
+is gone from all three. Recomputed: 02 propionate window (1.11 ions per CH4,
+0.84 per propionate at the crossing; 0.95 each evenly; NO pressure pays both:
+methanogen >1.76e-5, oxidiser <1.42e-5 bar); 02 sweep (exergonic >4.2e-6,
+one ion >3.1e-5 bar); 07 (5.3e-6 STANDS per S0; per sulfate it would be
+2.3e-3); 03 (sulfate reducers clear their ticks; only acetoclastic fails
+among methanogens; DMS at 1 uM clears at 1.65); 13 (one-ion floors 7.5
+decades apart, not 10.1; toy model charges the ion, 2.4 h not 3.4 h;
+exercise supply 1e-5 -> 1e-4). The tower panel and light budget still use
+-20 per reaction: README #40.
 
 **"Not in the database" may mean "not in species.yaml".** Notebook 06
 printed `N2H5+: SpeciesNotFoundError` for months; hydrazinium was in
@@ -728,16 +736,26 @@ was merged. The fix was checked against main first; nothing there had
 fixed the hang. Every local `ai/claude/*` branch is now merged. The branches and that
 worktree are kept until James says to delete them. One branch name misleads:
 `ai/claude/notebook-watchdog` holds notebook 13's interactive page and no
-watchdog. #29 has not started: a session for it was stopped before any edits,
-so it should branch from the current main.
+watchdog. Later on 10 December #29 was done on `ai/claude/per-ion-floors`,
+cut from main at 7e6acc6. It is not merged or pushed; James asks for that.
 
-**Working tree.** Clean after the merge. Notebooks 02, 06, 07 and 14 were
-re-executed for it, because their widgets now fill through `show_in_output`.
+**Working tree.** James re-ran notebook 14 in JupyterLab on 10 December
+(09:18), which rewrote its `.ipynb` and the eight SVGs in
+`figures_out/14_slides/`. Those changes are his and were left out of the #29
+commit. #29 does not touch anything notebook 14 draws: its ladder slide is
+its own plot, not `plot_affinity_ladder`.
 
 **Open question for James:** neither notebook 03 nor 13 gives methylamine or
 DMS a concentration, so both sit at 1 M on the ladders. At methanol's 1 uM
-in 03, methylamine's bar matches methanol's and DMS falls into the band.
-The prose now says so; whether to set real concentrations is his call.
+in 03, methylamine's bar matches methanol's (2.5 ions per CH4) and DMS
+drops to 1.7 ions per CH4, still past its floor (this used to say "falls
+into the band", which was the per-electron band). The prose says so;
+whether to set real concentrations is his call.
+
+**Open question for James (#29):** the turnover species for sulfur
+disproportionation is S0, so notebook 07's 5.3e-6 stands. If he would rather
+count one ion per *sulfate* made (where APS gives substrate-level ATP), the
+threshold is 2.3e-3 and the `turnover:` line changes; 07 states both.
 
 **Done on 1 November.** #33's watchdog, with `psutil` declared as a dev
 dependency. **Done on 10 December.** Notebook 14 and `plot_half_reactions(...,
@@ -750,7 +768,9 @@ kernels hung because an Output widget captured a figure").
    "A disproportionation's per-electron energy depends on how it is
    written". Acetoclastic stays at 8 e- with a ladder footnote (James,
    1 November).
-2. **#29**, per-ion floors, **next**. The affinity ladder draws its band
+2. **#29**, per-ion floors: **done 10 December**, see the trap "The
+   energy quantum is per ion". What the item asked for:
+   The affinity ladder drew its band
    from 0 to -20 on a per-electron axis (`figures/ladder.py`), which is -40
    per 2 e-, so it is further off than the per-2 e- band elsewhere. Add a `turnover:` species to each curated
    metabolism in `reactions.yaml`, and move notebook 13's helpers
@@ -839,4 +859,5 @@ literature, GWB's implies 2.36.
 **The best single demonstration in the notebooks** is still `07_sulfur`
 (sulfur leaves the hull below ~1.7e-2 activity), now joined by 13's
 toy competition: a methyl reducer pulls H2 below the hydrogenotroph's floor
-in 3.4 h and the hydrogenotroph takes nothing after that.
+in 2.4 h (one ion per turnover charged, #29) and the hydrogenotroph takes
+nothing after that.

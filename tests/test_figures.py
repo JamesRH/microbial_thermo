@@ -398,7 +398,7 @@ class TestAffinityLadder(unittest.TestCase):
             table = energy_table(self.conditions)
             figure = plot_affinity_ladder(self.conditions, table=table)
         # One bar per evaluable metabolism. Count the bar container rather than
-        # every patch, since the shaded energy-quantum band is a patch too.
+        # every patch, so a future shaded region cannot inflate the count.
         bars = figure.axes[0].containers[0]
         self.assertEqual(len(bars), len(table[table["problem"] == ""]))
 
