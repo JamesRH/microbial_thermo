@@ -736,8 +736,12 @@ was merged. The fix was checked against main first; nothing there had
 fixed the hang. Every local `ai/claude/*` branch is now merged. The branches and that
 worktree are kept until James says to delete them. One branch name misleads:
 `ai/claude/notebook-watchdog` holds notebook 13's interactive page and no
-watchdog. Later on 10 December #29 was done on `ai/claude/per-ion-floors`,
-cut from main at 7e6acc6. It is not merged or pushed; James asks for that.
+watchdog. Later on 10 December #29, #35, #36 and #37 were done on a chain
+of branches cut from 7e6acc6 (`ai/claude/per-ion-floors`,
+`element-figures`, `bjerrum`, `redox-cycles`), followed by the Bjerrum and
+cycle sections in notebooks 05-12. At James's request ("check it in and
+push") main was fast-forwarded to `ai/claude/redox-cycles` and pushed; the
+feature branches were not pushed.
 
 **Working tree.** James re-ran notebook 14 in JupyterLab on 10 December
 (09:18), which rewrote its `.ipynb` and the eight SVGs in
