@@ -50,11 +50,12 @@ def teaching_notebooks() -> list[Path]:
 CELL_TIMEOUT_S = 240
 
 #: Kernels occasionally hang partway through execution: the process is alive
-#: and idle, the client waits forever. Seen three times over the life of this
-#: suite, on unchanged notebooks that pass on the next run. It is a jupyter
-#: infrastructure flake rather than anything about the library, so one retry
-#: is allowed -- but ONLY for kernel-level failures. A CellExecutionError is a
-#: real bug in the notebook and is never retried.
+#: and idle, the client waits forever, and the notebook passes on the next
+#: run. The cause found so far was ipywidgets Output capture under nbclient
+#: (see figures/widget_output.py and NOTES.md), now removed from every
+#: widget; laptop suspend did it once too. One retry is allowed -- but ONLY
+#: for kernel-level failures. A CellExecutionError is a real bug in the
+#: notebook and is never retried.
 KERNEL_FLAKE_RETRIES = 1
 
 #: How long a running cell may go without using CPU before its kernel is

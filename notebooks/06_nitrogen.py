@@ -317,7 +317,10 @@ pair[["label", "dG per e- (kJ/mol)"]]
 
 # %%
 dismutation = mt.Reaction.from_couples(
-    donor=("H2O", "O2(aq)"), acceptor=("N2(aq)", "NO(aq)"), conditions=conditions, normalize_to="O2(aq)"
+    donor=("H2O", "O2(aq)"),
+    acceptor=("N2(aq)", "NO(aq)"),
+    conditions=conditions,
+    normalize_to="O2(aq)",
 )
 print(f"{dismutation.delta_G_standard_prime.to('kJ/mol').magnitude:+.1f} kJ/mol   {dismutation}")
 
@@ -367,7 +370,7 @@ overall = mt.Reaction.from_couples(
     donor=("NH4+", "N2(g)"), acceptor=("H2O", "O2(g)"), conditions=conditions, normalize_to="NH4+"
 )
 first = mt.Reaction.from_couples(
-    donor=("NH4+","NH2OH"), acceptor=("H2O", "O2(g)"), conditions=conditions, normalize_to="NH4+"
+    donor=("NH4+", "NH2OH"), acceptor=("H2O", "O2(g)"), conditions=conditions, normalize_to="NH4+"
 )
 second = mt.Reaction.from_couples(
     donor=("NH2OH", "N2(g)"), acceptor=("H2O", "O2(g)"), conditions=conditions, normalize_to="NH2OH"
@@ -418,7 +421,8 @@ for reduced, oxidized in (("NH4+", "NH2OH"), ("NH3(aq)", "NH2OH"), ("H2O", "O2(g
 
 # %%
 import ipywidgets as widgets
-from IPython.display import display
+
+from microbial_thermo.figures import show_in_output
 
 
 def first_step_at(ph):
@@ -441,15 +445,14 @@ nitrogen_field = pourbaix_field("N")
 
 def draw_barrier(ph):
     tower = plot_redox_tower(first_step_at(ph))
-    display(tower)
-    plt.close(tower)
     figure, _ = plot_pourbaix("N", field=nitrogen_field, figsize=(8.0, 6.0))
     ax = figure.axes[0]
-    ax.plot(ph_values, hydroxylamine_line, color="black", linewidth=2.2, label="ammonia / hydroxylamine")
+    ax.plot(
+        ph_values, hydroxylamine_line, color="black", linewidth=2.2, label="ammonia / hydroxylamine"
+    )
     ax.axvline(ph, color="black", linewidth=1.0, alpha=0.6)
     ax.legend(loc="upper right", fontsize=9)
-    display(figure)
-    plt.close(figure)
+    return tower, figure
 
 
 ph_slider = widgets.FloatSlider(
@@ -459,9 +462,10 @@ barrier_output = widgets.Output()
 
 
 def redraw_barrier(*_):
-    with barrier_output:
-        barrier_output.clear_output(wait=True)
-        draw_barrier(ph_slider.value)
+    figures = draw_barrier(ph_slider.value)
+    show_in_output(barrier_output, *figures)
+    for figure in figures:
+        plt.close(figure)
 
 
 ph_slider.observe(redraw_barrier, names="value")

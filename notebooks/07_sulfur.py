@@ -42,6 +42,7 @@ from microbial_thermo.figures import (
     plot_frost,
     plot_latimer,
     plot_pourbaix,
+    show_in_output,
 )
 
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -364,7 +365,7 @@ def plot_steps(log_sulfide=-3.0, log_sulfite=-6.0, log_thiosulfate=-6.0, log_sul
     )
     ax.grid(color="#E5E5E5", linewidth=0.6)
     ax.legend(frameon=False, fontsize=8.5, loc="lower left")
-    plt.show()
+    return figure
 
 
 def concentration_slider(name, value):
@@ -380,13 +381,27 @@ def concentration_slider(name, value):
     )
 
 
-widgets.interact(
-    plot_steps,
-    log_sulfide=concentration_slider("sulfide", -3.0),
-    log_sulfite=concentration_slider("sulfite", -6.0),
-    log_thiosulfate=concentration_slider("thiosulfate", -6.0),
-    log_sulfate=concentration_slider("sulfate", -3.0),
-)
+# Wired by hand rather than with widgets.interact, which routes the figure
+# through the front end and can stall a scripted run (see show_in_output).
+step_sliders = {
+    "log_sulfide": concentration_slider("sulfide", -3.0),
+    "log_sulfite": concentration_slider("sulfite", -6.0),
+    "log_thiosulfate": concentration_slider("thiosulfate", -6.0),
+    "log_sulfate": concentration_slider("sulfate", -3.0),
+}
+steps_output = widgets.Output()
+
+
+def redraw_steps(*_):
+    figure = plot_steps(**{name: slider.value for name, slider in step_sliders.items()})
+    show_in_output(steps_output, figure)
+    plt.close(figure)
+
+
+for slider in step_sliders.values():
+    slider.observe(redraw_steps, names="value")
+redraw_steps()
+widgets.VBox([*step_sliders.values(), steps_output])
 # %% [markdown]
 # ## Who lives on each step
 

@@ -33,6 +33,7 @@ from pathlib import Path
 from ..tower import TowerGrid, tower_grid
 from .style import PALETTE, SIZES, unverified_notice
 from .tower import _GROUP_COLOURS, _stagger
+from .widget_output import show_in_output
 
 #: Ratio slider bounds, as powers of ten. Six orders either way covers
 #: everything from a pristine aquifer to a laboratory reagent bottle.
@@ -123,7 +124,6 @@ def interactive_tower(
     """
     import ipywidgets as widgets
     import matplotlib.pyplot as plt
-    from IPython.display import display
 
     grid = grid if grid is not None else tower_grid()
 
@@ -155,31 +155,28 @@ def interactive_tower(
     output = widgets.Output()
 
     def redraw(*_):
-        with output:
-            output.clear_output(wait=True)
-            figure = _draw_static(
-                grid,
-                ph_slider.value,
-                temperature_slider.value,
-                ratio_slider.value,
-                figsize=figsize,
-            )
-            plt.show()
-            plt.close(figure)
+        # Not `with output: plt.show()`: see widget_output for why.
+        figure = _draw_static(
+            grid,
+            ph_slider.value,
+            temperature_slider.value,
+            ratio_slider.value,
+            figsize=figsize,
+        )
+        show_in_output(output, figure)
+        plt.close(figure)
 
     for slider in (ph_slider, temperature_slider, ratio_slider):
         slider.observe(redraw, names="value")
 
     redraw()
-    box = widgets.VBox(
+    return widgets.VBox(
         [
             widgets.HBox([ph_slider, temperature_slider]),
             ratio_slider,
             output,
         ]
     )
-    display(box)
-    return box
 
 
 def _draw_static(grid, pH, temperature_c, log_ratio, figsize=(9.0, 10.0)):

@@ -43,6 +43,7 @@ from .frost import frost_diagram, plot_frost
 from .latimer import latimer_diagram, plot_latimer
 from .pourbaix import plot_pourbaix, pourbaix_field
 from .style import PALETTE, SIZES, unverified_notice
+from .widget_output import show_in_output
 
 #: Activity slider bounds, as powers of ten. Unit activity is the
 #: standard-state convention; 1e-6 is the Pourbaix convention; 1e-9 is a
@@ -218,7 +219,6 @@ def interactive_element(
     """
     import ipywidgets as widgets
     import matplotlib.pyplot as plt
-    from IPython.display import display
 
     grid = (
         grid
@@ -274,22 +274,21 @@ def interactive_element(
     output = widgets.Output()
 
     def redraw(*_):
-        with output:
-            output.clear_output(wait=True)
-            figure = _figure(
-                grid,
-                temperature_slider.value,
-                ph_slider.value,
-                10.0**activity_slider.value,
-                figsize,
-                eh_range,
-                points,
-                show=show_choice.value,
-                label=label_choice.value,
-                panels=panels,
-            )
-            display(figure)
-            plt.close(figure)
+        # Not `with output: display(figure)`: see widget_output for why.
+        figure = _figure(
+            grid,
+            temperature_slider.value,
+            ph_slider.value,
+            10.0**activity_slider.value,
+            figsize,
+            eh_range,
+            points,
+            show=show_choice.value,
+            label=label_choice.value,
+            panels=panels,
+        )
+        show_in_output(output, figure)
+        plt.close(figure)
 
     controls = [temperature_slider, ph_slider, activity_slider]
     if frost_controls:

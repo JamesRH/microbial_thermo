@@ -1062,6 +1062,33 @@ slider's steps have no access to the other sliders' positions — so the exporte
 page builds its own sliders and redoes the Nernst shift in JavaScript. Both
 implementations agree to five decimal places, which is itself a cross-check.
 
+#### Slider widgets of your own
+
+Redraw into an `ipywidgets.Output` with `show_in_output`, not with
+`with output: plt.show()` and not with `widgets.interact`. Those two route the
+figure through the front end. Under `nbconvert --execute` or the notebook
+tests, that round trip occasionally hangs the next cell for good (`NOTES.md`
+has the traces). `show_in_output` formats the figure in the kernel and hands
+the widget the result, so nothing comes back. Notebooks 06 and 07 use it:
+
+```python
+import ipywidgets as widgets
+import matplotlib.pyplot as plt
+from microbial_thermo.figures import show_in_output
+
+slider = widgets.FloatSlider(value=7.0, min=0.0, max=14.0, description="pH")
+output = widgets.Output()
+
+def redraw(*_):
+    figure = draw(slider.value)        # any function that returns a Figure
+    show_in_output(output, figure)     # replaces what the widget showed
+    plt.close(figure)
+
+slider.observe(redraw, names="value")
+redraw()
+widgets.VBox([slider, output])
+```
+
 ### Eh–pH (Pourbaix) diagrams
 
 Which form of an element wins, and where.
@@ -1465,7 +1492,7 @@ textbook's conventions as truth.
 ## Development
 
 ```bash
-python -m unittest discover -s tests     # 791 tests, ~230 s plugged in
+python -m unittest discover -s tests     # 798 tests, ~230 s plugged in
 MT_SKIP_NOTEBOOKS=1 python -m unittest discover -s tests   # skip the slow notebook runs
 ruff format microbial_thermo tests
 ruff check microbial_thermo tests
@@ -1627,7 +1654,10 @@ now exist.
 - **#33 · Notebook-run watchdog and faster notebook tests** — *partly done*.
    The watchdog is in (see the Completed table). A kernel that is running a
    cell but has used under 5 % of a CPU for 30 s is killed and retried, so a
-   hang now costs about 30 s instead of 240. **Still open:** run the 13
+   hang now costs about 30 s instead of 240. The hangs themselves had a
+   cause, fixed on 10 December 2026: a widget that captured its figure with
+   `with output:` (see "Slider widgets of your own" above, and `NOTES.md`).
+   The watchdog stays as a backstop. **Still open:** run the 13
    notebooks in parallel, which would cut their wall time to about that of
    the slowest one.
 - **#35 · Standalone pages and static files for the five cycle elements.**

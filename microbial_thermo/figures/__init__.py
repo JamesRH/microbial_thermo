@@ -21,6 +21,7 @@ from .syntrophy import (
     syntrophy_window,
 )
 from .tower import plot_redox_tower
+from .widget_output import show_in_output
 
 __all__ = [
     "SyntrophyWindow",
@@ -43,6 +44,7 @@ __all__ = [
     "plot_redox_tower",
     "plot_syntrophy_interactive",
     "plot_syntrophy_window",
+    "show_in_output",
     "syntrophy_window",
     "water_stability",
 ]
