@@ -186,8 +186,8 @@ write_cycle_figures()                          # C, N, S, Fe, Mn into figures_ou
 write_element_figures("Fe", "figures_out/elements", pH=6.0, page=False)  # static only
 ```
 
-Each element gets `<name>_latimer`, `<name>_frost` and `<name>_pourbaix`
-(and `<name>_bjerrum` for C, N and S) as SVG and PNG (25 °C, pH 7, Eh–pH over pH 0–14) and `<name>_interactive.html`.
+Each element gets `<name>_latimer`, `<name>_frost`, `<name>_pourbaix` and
+`<name>_cycle` (and `<name>_bjerrum` for C, N and S) as SVG and PNG (25 °C, pH 7, Eh–pH over pH 0–14) and `<name>_interactive.html`.
 The nitrogen page leaves out hydroxylamine and hydrazine, which have data at
 25 °C only; the static nitrogen files keep them. To build a page for any
 other element:
@@ -1225,6 +1225,47 @@ family built on a hand-entered energy (hydroxylamine, hydrazine) carries the
 unverified footnote. Static only, by choice. `figures_out/elements/` holds
 `carbon_bjerrum`, `nitrogen_bjerrum` and `sulfur_bjerrum`.
 
+### Redox-cycle diagrams
+
+An element's forms by oxidation state, with each microbial step as an arrow:
+
+```python
+import microbial_thermo as mt
+from microbial_thermo.figures import plot_redox_cycle, interactive_cycle, cycle_steps
+
+plot_redox_cycle("nitrogen")                                  # E0' at pH 7, 25 °C
+plot_redox_cycle("Fe", mt.Conditions(pH=6.5, concentrations={"Fe+2": 1e-5}), primed=False)
+interactive_cycle("sulfur")                                   # pH, T and log a sliders
+[(s.reduced, s.oxidized, s.branch, round(s.potential_v, 3)) for s in cycle_steps("S")]
+```
+
+Oxidation state is the vertical axis and every form sits on the centre line
+at its state; two forms at one state (Fe³⁺ and goethite) are stacked about
+it. **Oxidative steps run up in lanes on the right, reductive steps down in
+lanes on the left**, so a couple used both ways, such as NO₃⁻/NO₂⁻, appears
+once on each side with the same potential. Each arrow is labelled with its
+couple's potential and the electrons in its half reaction as written
+(NH₄⁺/N₂ is 3 e⁻ per N). Lanes are packed so no two steps in one lane
+overlap, and a label slides along its lane to stay clear of legs that cross
+it.
+
+The potential is E°′, every species at unit activity and protons at the pH,
+exactly as on the redox tower: the tests check every cycle step that is
+also a tower couple against the tower to the microvolt. With
+`primed=False` it is E at the conditions' concentrations. **There is no ΔG
+on a step**: a half reaction has none until it is paired with a partner
+couple. There are no enzyme or gene names. The steps are data, in
+`data/redox_cycles.yaml`; CO₂/methanol is the one step that is not a tower
+couple.
+
+Hydroxylamine has data at 25 °C only, so away from 25 °C its two nitrogen
+steps are left out and named under the figure, as the tower leaves them
+out; its unverified formation energy is footnoted. `interactive_cycle`
+needs a live kernel: at log *a* = 0 it draws E°′, anywhere else it sets
+every dissolved form of the cycle to that activity and draws E. No gas
+slider, because every form on these cycles is the dissolved one.
+`figures_out/elements/<name>_cycle.{svg,png}` holds the five at pH 7.
+
 ### Latimer diagrams
 
 An element's redox ladder, as a chain of couple potentials.
@@ -1588,7 +1629,7 @@ textbook's conventions as truth.
 ## Development
 
 ```bash
-python -m unittest discover -s tests     # 836 tests, ~230 s plugged in
+python -m unittest discover -s tests     # 849 tests, ~230 s plugged in
 MT_SKIP_NOTEBOOKS=1 python -m unittest discover -s tests   # skip the slow notebook runs
 ruff format microbial_thermo tests
 ruff check microbial_thermo tests
@@ -1646,7 +1687,8 @@ and nobody reading GitHub saw the numbers this repo cites. They are plain
 bullets with literal `#N` labels now, which render the same everywhere.
 
 **Next up:** the corrections agreed on 1 November 2026 (#29–#32 and #34) are done,
-#29, #35 and #36 on 10 December. #37, the redox-cycle diagram, comes next. #40 finishes #29's correction on the tower and the
+#29, #35, #36 and most of #37 on 10 December; a standalone cycle page is
+what is left of #37. #40 finishes #29's correction on the tower and the
 light budget. The older items are
 independent of each other, and **9** (two-dimensional contours) and **15**
 (uncertainty propagation) are the two that would add most to the figures that
@@ -1684,6 +1726,7 @@ now exist.
 | 31 | Methylammonium, and the di- and trimethylamines, from OBIGT's joule rows | `data/external/obigt_organic_aq_joule.csv`, `external.py`, `acid_base.yaml`, `tests/test_external.py`, `tests/test_methanogenesis.py`, notebooks 03 and 13 |
 | 35 | Standalone pages and SVG/PNG files for C, N, S, Fe and Mn | `figures/element_pages.py`, `mthermo elements`, `figures_out/elements/`, `index.html`, `tests/test_element_pages.py` |
 | 36 | Bjerrum plots | `figures/bjerrum.py`, `figures_out/elements/*_bjerrum.*`, `tests/test_bjerrum.py` |
+| 37 (part) | Redox-cycle diagrams, static and with live-kernel sliders | `figures/cycle.py`, `data/redox_cycles.yaml`, `figures_out/elements/*_cycle.*`, `tests/test_redox_cycle.py` |
 | 29 | Per-ion energy floors: a `turnover:` species per metabolism, floors on the syntrophy window, explorer and ladder; notebook claims recomputed | `reactions.yaml`, `library.py`, `figures/floors.py`, `tests/test_energy_floors.py`, notebooks 02, 03, 07 and 13 |
 
 ### Tier 1 — small, and builds directly on what exists
@@ -1757,19 +1800,10 @@ now exist.
    T × pH) with the $\Delta G = 0$ and energy-quantum contours drawn.
 - **#12 · Problem generator and grader**: randomised conditions with worked
     solutions, built on show-your-work.
-- **#37 · Redox-cycle diagrams** for carbon, nitrogen, sulfur, iron and
-    manganese. Formal oxidation state goes on the y axis, and the x axis
-    separates the oxidative branch from the reductive one, after the
-    Wikipedia nitrogen-cycle figure and Fig. 2 of
-    [doi:10.1186/s40168-021-01213-8](https://doi.org/10.1186/s40168-021-01213-8).
-    Each arrow is labelled with its half reaction's potential $E$, in volts
-    at the sliders' conditions as on the redox tower, and with the number of
-    electrons it moves. There are no enzyme or gene names. There is a static
-    SVG/PNG version and an interactive one with sliders for pH, temperature,
-    activities and gas partial pressures. Decided 1 November 2026: a step on
-    a cycle is a half reaction, so it has a potential but no ΔG of its own,
-    since a ΔG needs a partner couple. Steps that are not yet tower couples
-    are added as couples first.
+- **#37 (rest) · A standalone redox-cycle page.** The static cycle figures
+    and the live-kernel sliders are done (see "Redox-cycle diagrams"). A
+    page that runs with no kernel, like the element pages, would need the
+    potentials rebuilt in JavaScript or precomputed over a pH × T grid.
 - **#38 · Gas–headspace partitioning in a closed vessel.** The volume ratio
     alone is not enough. For a gas whose dissolved neutral form follows
     Henry's law, $c_\mathrm{aq} = K_H\,p$, the fraction of the gas that is

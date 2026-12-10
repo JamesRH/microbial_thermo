@@ -18,7 +18,7 @@ It must be **sourced**. `pygcc` comes from PyPI (not conda-forge) and is the one
 sanctioned `pip` in the project.
 
 ```bash
-python -m unittest discover -s tests     # full suite, 836 tests, ~220 s plugged in
+python -m unittest discover -s tests     # full suite, 849 tests, ~220 s plugged in
 MT_SKIP_NOTEBOOKS=1 python -m unittest discover -s tests   # ~95 s
 python tests/test_balance.py             # one file, seconds — use this while iterating
 ruff format microbial_thermo tests && ruff check microbial_thermo tests
@@ -821,11 +821,24 @@ kernels hung because an Output widget captured a figure").
   `write_element_figures`. Not added to notebooks 05-07 (would mean
   re-executing three notebooks); a one-cell `plot_bjerrum("S")` beside each
   Eh-pH diagram is the obvious follow-up if James wants it there.
-- **#37**: the redox-cycle diagram, with oxidation state on y and the
-  oxidative and reductive branches separated on x. Each arrow carries its
-  half reaction's potential E, as on the tower, and its electron count. No
-  ΔG (a half reaction has none without a partner) and no enzyme or gene
-  names. Decided 1 November, so there is no need to ask again.
+- **#37**: **done 10 December** (static + ipywidgets) on
+  `ai/claude/redox-cycles` (cut from #36). `figures/cycle.py`
+  (`plot_redox_cycle`, `cycle_steps`, `interactive_cycle`), steps in
+  `data/redox_cycles.yaml`. Layout: nodes on the centre line at their
+  oxidation state (forms sharing a state stacked 0.42 apart about it);
+  each step leaves its node sideways, runs a vertical lane (oxidative right
+  and up, reductive left and down) and comes back; lanes packed shortest
+  first. Labels: E (V, E0' by default, tower convention) and n e- of the
+  half reaction as written. Checked against `reference_couples` to 1e-6 V.
+  Hydroxylamine steps are skipped away from 25 C and named on the figure;
+  NH2OH's unverified energy is footnoted. Not done: a standalone page (no
+  kernel), left in README as "#37 (rest)". Arcs were tried first and
+  dropped: labels sat on other arrows. Values at pH 7, 25 C: NO3-/NO2-
+  +0.41, NO2-/NO +0.24, NO/N2O +1.29, N2O/N2 +1.31, N2/NH4+ -0.25 (3 e-
+  per N), NO2-/NH4+ +0.35, NH2OH/NH4+ +0.90, NO/NH2OH +0.02; SO4/SO3
+  -0.52, SO3/HS- -0.12, S0/HS- -0.27, SO3/S0 -0.04, SO4/S2O3 -0.23;
+  CO2/CH4 -0.25, CO2/acetate -0.27, CO2/formate -0.39, CO2/methanol -0.37,
+  methanol/CH4 +0.08; Fe3+/Fe2+ +0.77, goethite/Fe2+ -0.44; MnO2/Mn2+ +0.40.
 - **#38**: gas-headspace partitioning, as future work. At fixed pH it needs
   nothing beyond this library: the total gas, headspace-to-water ratio, T
   and pH fix p in closed form. The formula and the worked CH4 and CO2

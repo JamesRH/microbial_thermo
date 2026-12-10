@@ -6,6 +6,7 @@ dependencies out of the calculation path.
 """
 
 from .bjerrum import bjerrum_curves, bjerrum_families, plot_bjerrum
+from .cycle import cycle_steps, interactive_cycle, plot_redox_cycle
 from .explorer import plot_energy_explorer
 from .frost import frost_diagram, plot_frost
 from .halfreaction import plot_half_reactions
@@ -28,7 +29,9 @@ __all__ = [
     "SyntrophyWindow",
     "bjerrum_curves",
     "bjerrum_families",
+    "cycle_steps",
     "frost_diagram",
+    "interactive_cycle",
     "interactive_element",
     "interactive_tower",
     "latimer_diagram",
@@ -45,6 +48,7 @@ __all__ = [
     "plot_pourbaix",
     "pourbaix_field",
     "plot_light_budget",
+    "plot_redox_cycle",
     "plot_redox_tower",
     "plot_syntrophy_interactive",
     "plot_syntrophy_window",

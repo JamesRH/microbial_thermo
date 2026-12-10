@@ -1,8 +1,8 @@
 """Static files and a standalone page for each element of the redox cycles.
 
 One call writes, for an element, the static diagrams as SVG and PNG
-(Latimer, Frost, Eh-pH and, where the element has acid-base families, the
-Bjerrum plot) and the interactive page with sliders that keeps
+(Latimer, Frost, Eh-pH, the redox cycle and, where the element has acid-base
+families, the Bjerrum plot) and the interactive page with sliders that keeps
 working with no Python behind it. :data:`CYCLE_ELEMENTS` holds the settings
 for carbon, nitrogen, sulfur, iron and manganese, taken from the element
 notebooks (05-09) so the files show what those notebooks teach.
@@ -79,14 +79,17 @@ def write_element_figures(
     0-14), at the dissolved activity ``10**log_activity``, which defaults to
     the element's entry in :data:`CYCLE_ELEMENTS`. Files are named
     ``<name>_latimer``, ``<name>_frost``, ``<name>_pourbaix``,
-    ``<name>_bjerrum`` (C, N and S only) and ``<name>_interactive.html``. Returns the paths written.
+    ``<name>_bjerrum`` (C, N and S only), ``<name>_cycle`` and
+    ``<name>_interactive.html``. Returns the paths written.
     """
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    from ..conditions import Conditions
     from .bjerrum import bjerrum_families, plot_bjerrum
+    from .cycle import CYCLES, plot_redox_cycle
     from .frost import plot_frost
     from .interactive_element import plot_interactive_element
     from .latimer import plot_latimer
@@ -147,6 +150,16 @@ def write_element_figures(
                 "bjerrum",
                 lambda save: plot_bjerrum(
                     element, species=species, save=save, formats=formats, dpi=dpi
+                ),
+            ),
+        )
+    # The redox-cycle diagram (#37), at 25 C and pH, E0' as on the tower.
+    if settings.name in CYCLES:
+        drawers += (
+            (
+                "cycle",
+                lambda save: plot_redox_cycle(
+                    settings.name, Conditions(pH=pH), save=save, formats=formats, dpi=dpi
                 ),
             ),
         )

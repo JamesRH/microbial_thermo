@@ -1,0 +1,67 @@
+# Steps of the redox-cycle diagrams (README #37).
+#
+# Each step is one couple, written reduced/oxidized as everywhere else, and a
+# branch: "oxidative" draws an arrow up from the reduced form to the oxidized
+# one, "reductive" draws it down. A couple used in both directions is listed
+# once per branch; it carries the same potential both times, because a half
+# reaction's E does not depend on which way it runs. There is no free energy
+# on a step: a half reaction has none without a partner couple (decided
+# 1 November 2026), and there are no enzyme or gene names.
+#
+# Every step is a library couple, so its E is computed at the requested
+# conditions exactly as on the redox tower. CO2/methanol is the one step that
+# is not a tower couple.
+
+carbon:
+  element: C
+  steps:
+    - {reduced: methane,  oxidized: methanol, branch: oxidative}
+    - {reduced: methanol, oxidized: "CO2(aq)", branch: oxidative}
+    - {reduced: acetate,  oxidized: "CO2(aq)", branch: oxidative, key_element: C}
+    - {reduced: formate,  oxidized: "CO2(aq)", branch: oxidative}
+    - {reduced: methane,  oxidized: "CO2(aq)", branch: reductive}
+    - {reduced: acetate,  oxidized: "CO2(aq)", branch: reductive, key_element: C}
+    - {reduced: formate,  oxidized: "CO2(aq)", branch: reductive}
+    - {reduced: methane,  oxidized: methanol, branch: reductive}
+
+nitrogen:
+  element: N
+  steps:
+    - {reduced: "NH4+",      oxidized: "NH2OH(aq)", branch: oxidative}
+    - {reduced: "NH2OH(aq)", oxidized: "NO(aq)",    branch: oxidative}
+    - {reduced: "NO(aq)",    oxidized: "NO2-",      branch: oxidative}
+    - {reduced: "NO2-",      oxidized: "NO3-",      branch: oxidative}
+    - {reduced: "NH4+",      oxidized: "N2(aq)",    branch: oxidative, key_element: N}
+    - {reduced: "NO2-",      oxidized: "NO3-",      branch: reductive}
+    - {reduced: "NO(aq)",    oxidized: "NO2-",      branch: reductive}
+    - {reduced: "N2O(aq)",   oxidized: "NO(aq)",    branch: reductive, key_element: N}
+    - {reduced: "N2(aq)",    oxidized: "N2O(aq)",   branch: reductive, key_element: N}
+    - {reduced: "NH4+",      oxidized: "N2(aq)",    branch: reductive, key_element: N}
+    - {reduced: "NH4+",      oxidized: "NO2-",      branch: reductive}
+
+sulfur:
+  element: S
+  steps:
+    - {reduced: "HS-",       oxidized: "Sulfur(s)", branch: oxidative}
+    - {reduced: "Sulfur(s)", oxidized: "SO3-2",     branch: oxidative}
+    - {reduced: "SO3-2",     oxidized: "SO4-2",     branch: oxidative}
+    - {reduced: "S2O3-2",    oxidized: "SO4-2",     branch: oxidative, key_element: S}
+    - {reduced: "SO3-2",     oxidized: "SO4-2",     branch: reductive}
+    - {reduced: "HS-",       oxidized: "SO3-2",     branch: reductive}
+    - {reduced: "HS-",       oxidized: "Sulfur(s)", branch: reductive}
+
+iron:
+  element: Fe
+  # Fe3+ is the acidophiles' Fe(III); goethite stands for the Fe(III) oxides
+  # at circumneutral pH. Both are Fe(III), so the figure stacks them about +3.
+  steps:
+    - {reduced: "Fe+2", oxidized: "Fe+3",     branch: oxidative}
+    - {reduced: "Fe+2", oxidized: "Goethite", branch: oxidative}
+    - {reduced: "Fe+2", oxidized: "Fe+3",     branch: reductive}
+    - {reduced: "Fe+2", oxidized: "Goethite", branch: reductive}
+
+manganese:
+  element: Mn
+  steps:
+    - {reduced: "Mn+2", oxidized: "Pyrolusite", branch: oxidative}
+    - {reduced: "Mn+2", oxidized: "Pyrolusite", branch: reductive}
