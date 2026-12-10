@@ -18,7 +18,7 @@ It must be **sourced**. `pygcc` comes from PyPI (not conda-forge) and is the one
 sanctioned `pip` in the project.
 
 ```bash
-python -m unittest discover -s tests     # full suite, 776 tests, ~220 s plugged in
+python -m unittest discover -s tests     # full suite, 791 tests, ~220 s plugged in
 MT_SKIP_NOTEBOOKS=1 python -m unittest discover -s tests   # ~95 s
 python tests/test_balance.py             # one file, seconds — use this while iterating
 ruff format microbial_thermo tests && ruff check microbial_thermo tests
@@ -619,6 +619,56 @@ registry lines. Glucose, like hydroxylamine, is 25 C only on the tower.
 **+0.899 V for NH2OH/NH4+ is the NH4+ form.** With NH3 the same couple is
 +0.832 V at pH 7. The arsenate trap again: name the species before quoting
 the potential.
+
+**An unrecognised `total_concentrations` key is silently ignored.** Only
+acid-base families have totals (`speciation.default_families()`: sulfide,
+sulfate, ammonia, nitrite, ...). Nitrate has none, so
+`total_concentrations={"nitrate": 0.1}` matches nothing and nitrate stays
+at unit activity, with no warning. Found on 10 December 2026 writing
+notebook 14, when 25 uM and 100 mM nitrate gave identical energies. Use
+`concentrations={"NO3-": ...}` for a species with no family.
+`test_nitrate_sulfide_coupling.test_nitrate_concentration_is_applied`
+guards the notebook; the library itself should probably warn (not done).
+
+**Notebook 14 (nitrate-storing sulfur bacteria) compares DNRA with
+denitrification per nitrate, not per electron.** With sulfide at the habitat
+conditions (10 C, pH 7.5), denitrification pays 34 kJ/mol e- more per
+electron, but the overall HS- -> SO4-- reactions tie per nitrate to 0.5 kJ
+in 451, and within 3.2 % from pH 0 to 14. Stage 1 (HS- -> S0) separates
+more: 11 to 22 kJ per nitrate in denitrification's favour at pH 7-8. The
+vacuole's uptake cost, RT ln(100 mM / 25 uM) = 19.5 kJ at 10 C, comes back
+exactly as extra drive; the notebook says the vacuole buys separation, not
+energy. Its globule section: S0 keeps 77 % of the per-S energy (stage 2
+-349 of -451 kJ); stopping at S0 costs 9 % per nitrate and stage 2 repays
+3 %, summing exactly; a litre of S8 holds 387 mol e-, needing 97 L of
+vacuole at 500 mM; S0 disproportionation is +10.1 kJ/mol S at standard
+prime and -4 to -18 in the habitat (10 C, pH 7-8, 1 mM-10 uM sulfide).
+Citations were checked on 10 December 2026 against abstracts and indexes
+(web search, not full text). Corrections made then: McHatton's figure is
+130-160 mM, not "over 100"; Thiomargarita's resuspension is Schulz's
+*hypothesis*; Prokopenko's site is the Soledad basin, Mexico. Berg et al.
+2014 (AEM 80:629) was confirmed by title, journal and pages only; the
+author list was from memory. Prange 2002's S8 result was disputed on
+method by George et al. 2002.
+
+**`plot_half_reactions` prints standard values unless asked
+(`at_conditions=True`, added 10 December 2026 for notebook 14's slides).**
+Before that a reaction built for a sediment was drawn with E°′, E° and
+ΔG°′ and nothing saying so. The tests in `TestHalfReactionsAtConditions`
+parse the drawn numbers back out. Notebook 14's slide section writes eight
+figures (a habitat ladder and three half-reaction slides, each standard and
+in situ) to `figures_out/14_slides/`. Its sediment reaction,
+ammonium oxidised by sulfate, is -47 kJ per 8 e- at standard conditions and
+-1.2 in situ; water reducing nitrate is +349 / +323; the coupled reaction
+-448 / -451. James and I agreed the slides pair what each habitat holds in
+bulk: 1 nM sulfide with 25 uM nitrate in the bottom water is still -420 kJ,
+so a dG cannot show scarcity, and the notebook says so.
+
+**`figures_out/` is tracked since 10 December 2026** (James's call); it was
+git-ignored before. It holds everything written there since September,
+including older CLI and tower outputs and two 4.2 MB explorer pages, so a
+file in it may predate the current code. Re-run the notebook or command
+that made it before quoting one.
 
 ---
 

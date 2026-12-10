@@ -5,7 +5,9 @@ donor written in the oxidative direction on top, the electron acceptor written
 in the reductive direction below. A curved arrow between them carries the
 electron count. Oxidation states of the redox-active element sit above the top
 equation and below the bottom one, centred on the species they describe.
-E-standard and E-standard-prime are reported at the right.
+E-standard and E-standard-prime are reported at the right, or, with
+``at_conditions=True``, the potential at the reaction's own conditions above
+E-standard-prime.
 
 Text is always measured with the Agg renderer, even when the output is SVG:
 the SVG backend's text metrics can differ, and mixing the two would put the
@@ -56,6 +58,7 @@ def plot_half_reactions(
     save: str | Path | None = None,
     formats=("svg", "png"),
     dpi: int = 200,
+    at_conditions: bool = False,
 ):
     """Draw the two half reactions of ``reaction``, aligned at their arrows.
 
@@ -68,6 +71,14 @@ def plot_half_reactions(
     species mean, where a SMILES is available. Acetate then reads "-3, +3"
     instead of "0" -- its two carbons really are that far apart, and the mean
     is an artefact of averaging them.
+
+    ``at_conditions`` reports the reaction at its own conditions -- the
+    concentrations, partial pressures, pH and temperature it was built with --
+    instead of at unit activity. The right-hand column then gives E above
+    E-standard-prime, and the default title gives dE and dG in place of
+    dE-standard-prime and dG-standard-prime. Without it, a reaction built for
+    a sediment would be drawn with standard values and no sign that they are
+    standard.
 
     ``save`` gives a path without an extension; one file is written per entry
     in ``formats``. Returns the matplotlib figure.
@@ -127,10 +138,10 @@ def plot_half_reactions(
 
     _draw_role_labels(ax)
     _draw_electron_arrow(ax, top, bottom, reaction)
-    _draw_potentials(ax, donor, acceptor)
+    _draw_potentials(ax, donor, acceptor, at_conditions)
 
     if title is None:
-        title = _default_title(reaction)
+        title = _default_title(reaction, at_conditions)
     ax.set_title(title, fontsize=SIZES["title"], pad=14)
 
     add_unverified_footnote(fig, reaction)
@@ -239,13 +250,22 @@ def _draw_electron_arrow(ax, top, bottom, reaction):
     )
 
 
-def _draw_potentials(ax, donor, acceptor):
-    """The E-standard-prime and E-standard columns on the right."""
+def _draw_potentials(ax, donor, acceptor, at_conditions=False):
+    """The potential columns on the right.
+
+    E-standard-prime over E-standard by default; E at the reaction's
+    conditions over E-standard-prime with ``at_conditions``.
+    """
     x = 1.0 - _RIGHT_MARGIN + 0.035
+    header = (
+        r"$E$" + "\n" + r"$E^{\circ\prime}$"
+        if at_conditions
+        else r"$E^{\circ\prime}$" + "\n" + r"$E^{\circ}$"
+    )
     ax.text(
         x,
         _Y_TOP + 0.20,
-        r"$E^{\circ\prime}$" + "\n" + r"$E^{\circ}$",
+        header,
         fontsize=SIZES["annotation"],
         color=PALETTE["muted"],
         ha="left",
@@ -256,12 +276,16 @@ def _draw_potentials(ax, donor, acceptor):
         (donor, _Y_TOP, PALETTE["oxidation"]),
         (acceptor, _Y_BOTTOM, PALETTE["reduction"]),
     ):
-        primed = result.E_standard_prime.to("V").magnitude
-        standard = result.E_standard.to("V").magnitude
+        if at_conditions:
+            first = result.E.to("V").magnitude
+            second = result.E_standard_prime.to("V").magnitude
+        else:
+            first = result.E_standard_prime.to("V").magnitude
+            second = result.E_standard.to("V").magnitude
         ax.text(
             x,
             y,
-            f"{_signed(primed)} V\n{_signed(standard)} V",
+            f"{_signed(first)} V\n{_signed(second)} V",
             fontsize=SIZES["potential"],
             color=colour,
             ha="left",
@@ -270,18 +294,28 @@ def _draw_potentials(ax, donor, acceptor):
         )
 
 
-def _default_title(reaction) -> str:
+def _default_title(reaction, at_conditions: bool = False) -> str:
     from ..showwork import MATHTEXT_FRAC, latex_equation
 
-    delta_g = reaction.delta_G_standard_prime.magnitude
-    delta_e = reaction.delta_E_standard_prime.to("V").magnitude
     ph = reaction.conditions.pH
     temperature = reaction.conditions.temperature_c
+    if at_conditions:
+        delta_g = reaction.delta_G.magnitude
+        delta_e = reaction.delta_E.to("V").magnitude
+        symbols = ("$\\Delta E$", "$\\Delta G$")
+        where = "stated activities"
+    else:
+        delta_g = reaction.delta_G_standard_prime.magnitude
+        delta_e = reaction.delta_E_standard_prime.to("V").magnitude
+        symbols = ("$\\Delta E^{\\circ\\prime}$", "$\\Delta G^{\\circ\\prime}$")
+        where = None
+    context = f"{_pretty(reaction.n_electrons)} e$^-$, pH {ph:g}, {temperature:g} °C"
+    if where:
+        context += f", {where}"
     return (
         f"${latex_equation(reaction.coefficients, frac=MATHTEXT_FRAC)}$\n"
-        f"$\\Delta E^{{\\circ\\prime}}$ = {delta_e:+.3f} V, "
-        f"$\\Delta G^{{\\circ\\prime}}$ = {delta_g:+.1f} kJ/mol "
-        f"({_pretty(reaction.n_electrons)} e$^-$, pH {ph:g}, {temperature:g} °C)"
+        f"{symbols[0]} = {delta_e:+.3f} V, "
+        f"{symbols[1]} = {delta_g:+.1f} kJ/mol ({context})"
     )
 
 

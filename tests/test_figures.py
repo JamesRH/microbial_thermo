@@ -245,6 +245,78 @@ class TestElectronPairNormalization(unittest.TestCase):
         self.assertIn("8 e", figure.axes[0].get_title())
 
 
+class TestHalfReactionsAtConditions(unittest.TestCase):
+    """``plot_half_reactions(at_conditions=True)`` reports what it was given.
+
+    The checks parse the numbers back out of the drawn text, so they catch a
+    figure that prints a standard value under an in-situ label.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.reaction = mt.Reaction.from_couples(
+            donor=("HS-", "SO4-2"),
+            acceptor=("NH4+", "NO3-"),
+            conditions=mt.Conditions(
+                temperature_c=10.0,
+                pH=7.5,
+                total_concentrations={"sulfide": 1e-4, "sulfate": 28e-3, "ammonia": 1e-4},
+                concentrations={"NO3-": 0.1},
+            ),
+            n_electrons=8,
+        )
+
+    def _figure(self, at_conditions):
+        import matplotlib.pyplot as plt
+
+        from microbial_thermo.figures import plot_half_reactions
+
+        figure = plot_half_reactions(self.reaction, n_electrons=None, at_conditions=at_conditions)
+        texts = [t.get_text() for t in figure.axes[0].texts]
+        title = figure.axes[0].get_title()
+        plt.close(figure)
+        return title, texts
+
+    @staticmethod
+    def _number_after(text, label):
+        import re
+
+        match = re.search(re.escape(label) + r" = ([+-]?\d+\.\d+)", text)
+        return float(match.group(1))
+
+    def test_title_gives_delta_g_at_conditions(self):
+        title, _ = self._figure(True)
+        self.assertIn("stated activities", title)
+        self.assertNotIn(r"\circ", title)
+        self.assertAlmostEqual(
+            self._number_after(title, r"$\Delta G$"), self.reaction.delta_G.magnitude, delta=0.05
+        )
+        self.assertAlmostEqual(
+            self._number_after(title, r"$\Delta E$"),
+            self.reaction.delta_E.to("V").magnitude,
+            delta=0.0005,
+        )
+
+    def test_default_title_is_unchanged(self):
+        title, _ = self._figure(False)
+        self.assertNotIn("stated activities", title)
+        self.assertAlmostEqual(
+            self._number_after(title, r"$\Delta G^{\circ\prime}$"),
+            self.reaction.delta_G_standard_prime.magnitude,
+            delta=0.05,
+        )
+
+    def test_potential_column_gives_E_over_E_standard_prime(self):
+        _, texts = self._figure(True)
+        self.assertIn(r"$E$" + "\n" + r"$E^{\circ\prime}$", texts)
+        for half in (self.reaction.donor_half, self.reaction.acceptor_half):
+            expected = (
+                f"{half.E.to('V').magnitude:+.3f} V\n"
+                f"{half.E_standard_prime.to('V').magnitude:+.3f} V"
+            )
+            self.assertIn(expected, texts)
+
+
 class TestEnergyScaleBar(unittest.TestCase):
     """The tower's map-style scale bar.
 

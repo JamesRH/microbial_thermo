@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geochemical Solubility Visualizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        /* Custom slider styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        
+        /* Smooth transitions for state changes */
+        .card-transition {
+            transition: all 0.3s ease;
+        }
+        
+        /* Fixed cell styling to prevent jumping */
+        .chem-cell {
+            height: 180px; /* Fixed height */
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .note-area {
+            min-height: 40px; /* Fixed space for text */
+            margin-top: auto;
+            text-wrap: balance;
+        }
+
+        /* Custom radio buttons */
+        .radio-label {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        input[type="radio"]:checked + .radio-label {
+            background-color: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen p-4 md:p-8 bg-slate-50">
+
+    <div class="max-w-[1400px] mx-auto">
+        <!-- Header -->
+        <header class="mb-6 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-900 mb-2">Geochemical Solubility Visualizer</h1>
+            <p class="text-slate-600 max-w-3xl mx-auto">
+                Explore how pH and chemical conditions affect the speciation and solubility of critical elements across redox gradients.
+            </p>
+        </header>
+
+        <!-- Top Controls (Sticky) -->
+        <div class="bg-white p-6 rounded-2xl shadow-md border border-slate-200 mb-6 flex flex-col md:flex-row gap-8 sticky top-4 z-20">
+            <!-- pH Slider -->
+            <div class="flex-1">
+                <div class="flex justify-between items-end mb-2">
+                    <label for="ph-slider" class="font-medium text-slate-700">pH Level</label>
+                    <span id="ph-val" class="text-2xl font-bold text-blue-600 w-16 text-right">7.0</span>
+                </div>
+                <div class="flex justify-between text-xs text-slate-400 mb-1 px-1">
+                    <span>Acidic (0)</span><span>Neutral (7)</span><span>Alkaline (14)</span>
+                </div>
+                <input type="range" id="ph-slider" min="0" max="14" step="0.1" value="7" oninput="updateVisualization()">
+            </div>
+
+            <!-- Conditions Radio Buttons -->
+            <div class="flex-1 flex flex-col justify-center">
+                <label class="font-medium text-slate-700 mb-3">Chemical Condition</label>
+                <div class="flex gap-2 w-full">
+                    <div class="flex-1">
+                        <input type="radio" id="cond-none" name="condition" value="none" class="hidden" checked onchange="updateVisualization()">
+                        <label for="cond-none" class="radio-label block w-full text-center py-2 px-2 md:px-4 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 font-medium">None</label>
+                    </div>
+                    <div class="flex-1">
+                        <input type="radio" id="cond-s" name="condition" value="sulfur" class="hidden" onchange="updateVisualization()">
+                        <label for="cond-s" class="radio-label block w-full text-center py-2 px-2 md:px-4 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 font-medium">+ Sulfur</label>
+                    </div>
+                    <div class="flex-1">
+                        <input type="radio" id="cond-c" name="condition" value="carbonates" class="hidden" onchange="updateVisualization()">
+                        <label for="cond-c" class="radio-label block w-full text-center py-2 px-2 md:px-4 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 font-medium">+ Carbonates</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Water Stability Note -->
+        <div id="water-warning" class="mb-6 p-3 bg-red-50 text-red-700 text-sm rounded-lg border border-red-100 hidden text-center">
+            <strong>Note:</strong> Extreme conditions may fall outside the thermodynamic stability field of water.
+        </div>
+
+        <!-- Grid -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 lg:gap-6" id="elements-grid">
+                <!-- Grid will be populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Helper to format chemical formulas (subscripts and superscripts)
+        function formatChem(str) {
+            return str
+                .replace(/(\d+)(?=[+-])/g, "<sup>$1</sup>")
+                .replace(/([+-])/g, "<sup>$1</sup>")
+                .replace(/_(.*?)(?=[^0-9a-z]|$)/g, "<sub>$1</sub>")
+                .replace(/(\d+)(?![+-\^])/g, "<sub>$1</sub>")
+                .replace(/<sup><sub>/g, "<sup>")
+                .replace(/<\/sub><\/sup>/g, "</sup>");
+        }
+
+        const elementsData = {
+            Fe: { name: 'Iron', symbol: 'Fe', atomicNo: 26 },
+            Mn: { name: 'Manganese', symbol: 'Mn', atomicNo: 25 },
+            Se: { name: 'Selenium', symbol: 'Se', atomicNo: 34 },
+            As: { name: 'Arsenic', symbol: 'As', atomicNo: 33 },
+            U:  { name: 'Uranium', symbol: 'U', atomicNo: 92 },
+            Cu: { name: 'Copper', symbol: 'Cu', atomicNo: 29 }
+        };
+
+        function getFeOH3Solid(pH, Eh) {
+            const feOxidationLine = 1.0 - 0.059 * pH; 
+            return (Eh > feOxidationLine || (Eh > 0.2 && pH > 3)) && (pH >= 2.5);
+        }
+
+        function getChemistryState(sym, pH, Eh, hasS, hasC) {
+            let state = "Soluble", species = "", note = "";
+            let isSolid = false;
+            let isWarning = false;
+
+            if (sym === 'Fe') {
+                const feOxidationLine = 1.0 - 0.059 * pH; 
+                if (Eh > feOxidationLine || (Eh > 0.2 && pH > 3)) {
+                    if (pH < 2.5) { species = "Fe3+"; } 
+                    else { species = "Fe(OH)3 / Fe2O3"; state = "Insoluble"; isSolid = true; }
+                } else {
+                    if (pH > 9.5) { species = "Fe(OH)2"; state = "Insoluble"; isSolid = true; } 
+                    else if (hasS && Eh < -0.1 && pH > 3) {
+                        species = "FeS2 / FeS"; state = "Insoluble"; isSolid = true;
+                        note = "Precipitates as Pyrite/Mackinawite.";
+                    } else if (hasC && Eh < 0.2 && pH > 6 && pH < 9.5) {
+                        species = "FeCO3"; state = "Insoluble"; isSolid = true;
+                        note = "Precipitates as Siderite.";
+                    } else { species = "Fe2+"; }
+                }
+            }
+            else if (sym === 'Mn') {
+                const mnOxidationLine = 0.8 - 0.059 * pH;
+                if (Eh > mnOxidationLine && pH > 4) {
+                    species = "MnO2"; state = "Insoluble"; isSolid = true;
+                } else {
+                    if (pH > 10) {
+                        species = "Mn(OH)2"; state = "Insoluble"; isSolid = true;
+                    } else if (hasC && pH > 7 && pH < 10.5 && Eh < 0.4) {
+                        species = "MnCO3"; state = "Insoluble"; isSolid = true;
+                        note = "Precipitates as Rhodochrosite.";
+                    } else if (hasS && pH > 8 && Eh < -0.2) {
+                        species = "MnS"; state = "Insoluble"; isSolid = true;
+                        note = "Precipitates as Alabandite.";
+                    } else {
+                        species = "Mn2+";
+                    }
+                }
+            }
+            else if (sym === 'Se') {
+                if (Eh > 0.4) { species = "SeO42-"; } 
+                else if (Eh > 0.0) { species = "SeO32- / HSeO3-"; } 
+                else if (Eh > -0.3) { species = "Se(0)"; state = "Insoluble"; isSolid = true; note = "Elemental Selenium"; } 
+                else {
+                    if (hasS) {
+                        species = "Metal Selenides"; state = "Insoluble"; isSolid = true;
+                        note = "Substitutes into sulfides.";
+                    } else { species = "HSe-"; }
+                }
+            }
+            else if (sym === 'As') {
+                if (Eh > 0.1) {
+                    species = (pH < 2.2) ? "H3AsO4" : (pH < 6.9) ? "H2AsO4-" : "HAsO42-"; 
+                } else {
+                    species = (pH < 9.2) ? "H3AsO3" : "H2AsO3-";
+                }
+                
+                if (hasS && Eh < -0.1 && pH < 7) {
+                    species = "As2S3"; state = "Insoluble"; isSolid = true;
+                    note = "Precipitates as Orpiment.";
+                } else if (getFeOH3Solid(pH, Eh) && !isSolid && !hasS && !hasC) {
+                    // Only show this warning in the pure water row to avoid clutter, or generally if solid Fe is present
+                    note = "⚠️ Strongly adsorbs to insoluble Fe(OH)3.";
+                    isWarning = true;
+                }
+            }
+            else if (sym === 'U') {
+                if (Eh > 0.2) {
+                    if (pH < 5) { species = "UO22+"; } 
+                    else if (hasC) {
+                        species = "UO2(CO3)22-"; 
+                        note = "Highly soluble uranyl-carbonate.";
+                    } else {
+                        species = "UO3 / UO2(OH)2"; state = "Insoluble"; isSolid = true;
+                    }
+                } else {
+                    species = "UO2"; state = "Insoluble"; isSolid = true;
+                    note = "Precipitates as Uraninite.";
+                }
+            }
+            else if (sym === 'Cu') {
+                if (Eh > 0.2) {
+                    if (pH < 6.5) { species = "Cu2+"; }
+                    else if (hasC && pH >= 6.5 && pH <= 9) {
+                        species = "Cu2CO3(OH)2"; state = "Insoluble"; isSolid = true;
+                        note = "Malachite/Azurite.";
+                    } else {
+                        species = "CuO"; state = "Insoluble"; isSolid = true;
+                    }
+                } else {
+                    if (hasS) {
+                        species = "CuS / Cu2S"; state = "Insoluble"; isSolid = true;
+                        note = "Chalcocite/Covellite.";
+                    } else {
+                        species = "Cu(0)"; state = "Insoluble"; isSolid = true;
+                        note = "Native Copper.";
+                    }
+                }
+            }
+
+            return { species, state, note, isSolid, isWarning };
+        }
+
+        function buildCell(data, title) {
+            // Updated colors: light green for Soluble, light coral/red for Insoluble
+            let bgClass = data.isSolid ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200';
+            let textClass = data.isSolid ? 'text-red-900' : 'text-green-900';
+            let badgeClass = data.isSolid ? 'bg-red-200 text-red-800' : 'bg-green-200 text-green-800';
+
+            if (data.isWarning) {
+                bgClass = 'bg-yellow-50 border-yellow-300';
+                textClass = 'text-yellow-900';
+                badgeClass = 'bg-yellow-200 text-yellow-800';
+            }
+
+            const formattedSpecies = formatChem(data.species);
+
+            return `
+                <div class="chem-cell rounded-xl p-3 border ${bgClass} shadow-sm card-transition relative">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="text-xs font-semibold text-slate-600">${title}</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${badgeClass}">
+                            ${data.state}
+                        </span>
+                    </div>
+                    
+                    <div class="bg-white bg-opacity-70 rounded p-2 border ${data.isSolid ? 'border-red-100' : 'border-green-100'} mb-2 flex-grow flex items-center justify-center text-center">
+                        <span class="font-bold text-xl ${textClass}">${formattedSpecies}</span>
+                    </div>
+
+                    <div class="note-area text-xs ${textClass} opacity-90 leading-snug text-center">
+                        ${data.note ? `${data.note}` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkWaterStability(pH, Eh) {
+            const upper = 1.22 - (0.059 * pH);
+            const lower = 0.0 - (0.059 * pH);
+            const warningEl = document.getElementById('water-warning');
+            
+            if (Eh > upper || Eh < lower) {
+                warningEl.classList.remove('hidden');
+            } else {
+                warningEl.classList.add('hidden');
+            }
+        }
+
+        const ehStates = [
+            { label: 'Oxidized (High Eh)', eh: 0.8 },
+            { label: 'Mildly Reducing (Mid Eh)', eh: 0.1 },
+            { label: 'Strongly Reduced (Low Eh)', eh: -0.4 }
+        ];
+
+        function updateVisualization() {
+            const pH = parseFloat(document.getElementById('ph-slider').value);
+            const condition = document.querySelector('input[name="condition"]:checked').value;
+            
+            const hasS = condition === 'sulfur';
+            const hasC = condition === 'carbonates';
+
+            document.getElementById('ph-val').textContent = pH.toFixed(1);
+            
+            // Check water stability warning at the highest Eh state
+            checkWaterStability(pH, 0.8);
+
+            const grid = document.getElementById('elements-grid');
+            const elements = ['Fe', 'Mn', 'Se', 'As', 'U', 'Cu'];
+            
+            let html = '';
+            
+            elements.forEach(sym => {
+                const el = elementsData[sym];
+                html += `<div class="flex flex-col gap-3">`;
+                
+                // Column Header
+                html += `
+                    <div class="text-center pb-2 border-b-2 border-slate-300 mb-2">
+                        <div class="text-2xl font-bold text-slate-800">${el.symbol}</div>
+                        <div class="text-sm font-medium text-slate-500">${el.name}</div>
+                    </div>`;
+
+                // The 3 Redox Boxes
+                ehStates.forEach(state => {
+                    const data = getChemistryState(sym, pH, state.eh, hasS, hasC);
+                    html += buildCell(data, state.label);
+                });
+
+                html += `</div>`;
+            });
+
+            grid.innerHTML = html;
+        }
+
+        // Initialize on load
+        window.onload = updateVisualization;
+    </script>
+</body>
+</html>

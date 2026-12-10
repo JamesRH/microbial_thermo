@@ -117,6 +117,7 @@ figures included — no clone, no kernel, no install. Browse them all at
 | [`11_selenium`](https://github.com/JamesRH/microbial_thermo/blob/main/notebooks/11_selenium.ipynb) | the counter-example — measuring how much of the water window each element spends as a solid |
 | [`12_chromium_and_uranium`](https://github.com/JamesRH/microbial_thermo/blob/main/notebooks/12_chromium_and_uranium.ipynb) | a Frost diagram with no honest zero, and a couple that ignores pH entirely |
 | [`13_methanogenesis`](https://github.com/JamesRH/microbial_thermo/blob/main/notebooks/13_methanogenesis.ipynb) | every methanogenic substrate on one Frost diagram (methanogenesis as disproportionation), half reactions and ΔG°′ per CH₄ for H₂/CO₂, formate, acetate, methanol, methylammonium, trimethylammonium, methanethiol and DMS, syntrophy as three pages, H₂ floors and how methyl reducers exclude hydrogenotrophs, and reverse methanogenesis |
+| [`14_nitrate_storing_sulfur_bacteria`](https://github.com/JamesRH/microbial_thermo/blob/main/notebooks/14_nitrate_storing_sulfur_bacteria.ipynb) | *Beggiatoa*, *Thioploca* and *Thiomargarita*: interactive N and S diagrams at a cold shelf sediment, the half reactions of sulfide oxidation with nitrate reduced to ammonium (DNRA), why DNRA ties denitrification per stored nitrate while losing 34 kJ/mol e⁻ per electron, why the nitrate vacuole buys separation, not energy, what a sulfur globule stores and costs, and eight presentation slides (standard and in situ) written to `figures_out/14_slides/` |
 | [`photoAs`](https://github.com/JamesRH/microbial_thermo/blob/main/notebooks/photoAs.ipynb), [`photoFe`](https://github.com/JamesRH/microbial_thermo/blob/main/notebooks/photoFe.ipynb), [`photoNO2`](https://github.com/JamesRH/microbial_thermo/blob/main/notebooks/photoNO2.ipynb) | phototrophy: an uphill CO₂-fixation reaction per donor, then the photons that pay for it |
 | [`Scratchbook`](https://github.com/JamesRH/microbial_thermo/blob/main/notebooks/Scratchbook.ipynb) | a worked problem end to end, starting from nothing but an equation string |
 
@@ -939,6 +940,7 @@ from microbial_thermo.figures import (
 )
 
 plot_half_reactions(reaction, save="figures/sulfate")     # SVG + PNG
+plot_half_reactions(reaction, at_conditions=True)         # E and ΔG at the reaction's own conditions
 plot_redox_tower(reaction, save="figures/tower")          # SVG + PNG
 plot_affinity_ladder(conditions, save="figures/ladder")   # SVG + PNG
 fig = plot_energy_explorer(reaction, save_html="figures/explorer")
@@ -948,6 +950,13 @@ The **affinity ladder** is the counterpart to the tower: where the tower shows
 what is possible from standard potentials, the ladder shows what actually pays
 under one measured water chemistry, with the energy-quantum band drawn across
 it. Its x axis is kJ/mol, so ATP equivalents are a genuine second axis there.
+
+The half-reaction figure reports **standard values** (E°′ over E°, and
+ΔE°′ and ΔG°′ in the title) unless told otherwise, even for a reaction built
+with concentrations. Pass `at_conditions=True` to report the reaction at the
+conditions it was built with: E over E°′ in the right-hand column, and ΔE and
+ΔG in the title, marked "stated activities". Notebook 14 draws each of its
+presentation slides both ways.
 
 Both static figures normalise to **an electron pair** by default, whatever
 electron count the reaction was built with; pass `n_electrons=None` to draw it
@@ -1456,7 +1465,7 @@ textbook's conventions as truth.
 ## Development
 
 ```bash
-python -m unittest discover -s tests     # 776 tests, ~230 s plugged in
+python -m unittest discover -s tests     # 791 tests, ~230 s plugged in
 MT_SKIP_NOTEBOOKS=1 python -m unittest discover -s tests   # skip the slow notebook runs
 ruff format microbial_thermo tests
 ruff check microbial_thermo tests

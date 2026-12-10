@@ -5,9 +5,6 @@ __pycache__/
 build/
 dist/
 
-# Rendered figure output
-figures_out/
-
 # Jupyter
 .ipynb_checkpoints/
 # Duplicates Jupyter creates when a notebook is copied in the file browser.
