@@ -5,6 +5,7 @@ from here. That keeps ``microbial_thermo`` usable headless and keeps plotting
 dependencies out of the calculation path.
 """
 
+from .bjerrum import bjerrum_curves, bjerrum_families, plot_bjerrum
 from .explorer import plot_energy_explorer
 from .frost import frost_diagram, plot_frost
 from .halfreaction import plot_half_reactions
@@ -25,6 +26,8 @@ from .widget_output import show_in_output
 
 __all__ = [
     "SyntrophyWindow",
+    "bjerrum_curves",
+    "bjerrum_families",
     "frost_diagram",
     "interactive_element",
     "interactive_tower",
@@ -32,6 +35,7 @@ __all__ = [
     "light_budget",
     "light_budget_table",
     "plot_affinity_ladder",
+    "plot_bjerrum",
     "plot_energy_explorer",
     "plot_frost",
     "plot_half_reactions",

@@ -45,7 +45,7 @@ class TestFiles(unittest.TestCase):
         expected = sorted(
             [
                 f"sulfur_{kind}.{suffix}"
-                for kind in ("latimer", "frost", "pourbaix")
+                for kind in ("latimer", "frost", "pourbaix", "bjerrum")
                 for suffix in ("svg", "png")
             ]
             + ["sulfur_interactive.html"]

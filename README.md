@@ -186,8 +186,8 @@ write_cycle_figures()                          # C, N, S, Fe, Mn into figures_ou
 write_element_figures("Fe", "figures_out/elements", pH=6.0, page=False)  # static only
 ```
 
-Each element gets `<name>_latimer`, `<name>_frost` and `<name>_pourbaix` as
-SVG and PNG (25 °C, pH 7, Eh–pH over pH 0–14) and `<name>_interactive.html`.
+Each element gets `<name>_latimer`, `<name>_frost` and `<name>_pourbaix`
+(and `<name>_bjerrum` for C, N and S) as SVG and PNG (25 °C, pH 7, Eh–pH over pH 0–14) and `<name>_interactive.html`.
 The nitrogen page leaves out hydroxylamine and hydrazine, which have data at
 25 °C only; the static nitrogen files keep them. To build a page for any
 other element:
@@ -1200,6 +1200,31 @@ computed from formation energies by a completely different route gives 2.26,
 6.76 and 11.60. Sulfur's boundaries land on 2 and 7, matching bisulfate and
 H₂S. That agreement is asserted in the tests.
 
+### Bjerrum plots
+
+The fraction of each acid–base form against pH, one panel per family:
+
+```python
+from microbial_thermo.figures import plot_bjerrum, bjerrum_families
+
+plot_bjerrum("S")                     # sulfide, sulfite, thiosulfate, sulfate
+plot_bjerrum("C", temperature_c=60)
+plot_bjerrum("N", families=["ammonia", "nitrite"])
+[f.name for f in bjerrum_families("C")]   # ['carbonate', 'acetate', 'formate']
+```
+
+A family is drawn when one of its members is on the element's Eh–pH diagram,
+so the Bjerrum plot is that diagram's pH axis read one oxidation state at a
+time: two neighbouring forms are equal exactly at their p*K*a, which is where
+the vertical boundary between them falls. The tests read NH₄⁺/NH₃ off the
+nitrogen Eh–pH field and find it at the p*K*a, 9.24, to within one grid step.
+The p*K*a values are in each panel's title and come from
+`speciation.pKa_ladder`, so they follow temperature. Iron and manganese have
+no family on their diagrams and raise rather than draw an empty figure. A
+family built on a hand-entered energy (hydroxylamine, hydrazine) carries the
+unverified footnote. Static only, by choice. `figures_out/elements/` holds
+`carbon_bjerrum`, `nitrogen_bjerrum` and `sulfur_bjerrum`.
+
 ### Latimer diagrams
 
 An element's redox ladder, as a chain of couple potentials.
@@ -1563,7 +1588,7 @@ textbook's conventions as truth.
 ## Development
 
 ```bash
-python -m unittest discover -s tests     # 827 tests, ~230 s plugged in
+python -m unittest discover -s tests     # 836 tests, ~230 s plugged in
 MT_SKIP_NOTEBOOKS=1 python -m unittest discover -s tests   # skip the slow notebook runs
 ruff format microbial_thermo tests
 ruff check microbial_thermo tests
@@ -1621,8 +1646,7 @@ and nobody reading GitHub saw the numbers this repo cites. They are plain
 bullets with literal `#N` labels now, which render the same everywhere.
 
 **Next up:** the corrections agreed on 1 November 2026 (#29–#32 and #34) are done,
-#29 and #35 on 10 December. The new figures come next: #36 is small, #37 is
-the redox-cycle diagram. #40 finishes #29's correction on the tower and the
+#29, #35 and #36 on 10 December. #37, the redox-cycle diagram, comes next. #40 finishes #29's correction on the tower and the
 light budget. The older items are
 independent of each other, and **9** (two-dimensional contours) and **15**
 (uncertainty propagation) are the two that would add most to the figures that
@@ -1659,6 +1683,7 @@ now exist.
 | 32 | Attributions checked: the S organism is not *Syntrophus*; notebook 13's sources verified | `reactions.yaml`, notebook 13 |
 | 31 | Methylammonium, and the di- and trimethylamines, from OBIGT's joule rows | `data/external/obigt_organic_aq_joule.csv`, `external.py`, `acid_base.yaml`, `tests/test_external.py`, `tests/test_methanogenesis.py`, notebooks 03 and 13 |
 | 35 | Standalone pages and SVG/PNG files for C, N, S, Fe and Mn | `figures/element_pages.py`, `mthermo elements`, `figures_out/elements/`, `index.html`, `tests/test_element_pages.py` |
+| 36 | Bjerrum plots | `figures/bjerrum.py`, `figures_out/elements/*_bjerrum.*`, `tests/test_bjerrum.py` |
 | 29 | Per-ion energy floors: a `turnover:` species per metabolism, floors on the syntrophy window, explorer and ladder; notebook claims recomputed | `reactions.yaml`, `library.py`, `figures/floors.py`, `tests/test_energy_floors.py`, notebooks 02, 03, 07 and 13 |
 
 ### Tier 1 — small, and builds directly on what exists
@@ -1722,11 +1747,6 @@ now exist.
    `photons_required`, which count photons down to −20 per reaction. Both take
    a bare `Reaction`, which does not know its organism's turnover, so each
    needs a `turnover=` argument like the explorer's.
-- **#36 · Bjerrum plots.** The fraction of each form against pH for every
-   acid–base family of an element (`speciation.default_families()`), as a
-   separate static figure beside its Eh–pH diagram. Each vertical boundary
-   between two dissolved forms on an Eh–pH diagram is where two of these
-   curves cross. Static only, by choice.
 
 ### Tier 2 — moderate, mostly new figures over existing machinery
 

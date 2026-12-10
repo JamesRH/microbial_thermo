@@ -1,7 +1,8 @@
 """Static files and a standalone page for each element of the redox cycles.
 
-One call writes, for an element, the three static diagrams as SVG and PNG
-(Latimer, Frost and Eh-pH) and the interactive page with sliders that keeps
+One call writes, for an element, the static diagrams as SVG and PNG
+(Latimer, Frost, Eh-pH and, where the element has acid-base families, the
+Bjerrum plot) and the interactive page with sliders that keeps
 working with no Python behind it. :data:`CYCLE_ELEMENTS` holds the settings
 for carbon, nitrogen, sulfur, iron and manganese, taken from the element
 notebooks (05-09) so the files show what those notebooks teach.
@@ -77,14 +78,15 @@ def write_element_figures(
     The static diagrams are at 25 C and ``pH`` (the Eh-pH diagram spans pH
     0-14), at the dissolved activity ``10**log_activity``, which defaults to
     the element's entry in :data:`CYCLE_ELEMENTS`. Files are named
-    ``<name>_latimer``, ``<name>_frost``, ``<name>_pourbaix`` and
-    ``<name>_interactive.html``. Returns the paths written.
+    ``<name>_latimer``, ``<name>_frost``, ``<name>_pourbaix``,
+    ``<name>_bjerrum`` (C, N and S only) and ``<name>_interactive.html``. Returns the paths written.
     """
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    from .bjerrum import bjerrum_families, plot_bjerrum
     from .frost import plot_frost
     from .interactive_element import plot_interactive_element
     from .latimer import plot_latimer
@@ -137,6 +139,17 @@ def write_element_figures(
             ),
         ),
     )
+    # The Bjerrum plot (#36) only where the element has an acid-base family
+    # on its Eh-pH diagram: carbon, nitrogen and sulfur, not iron or manganese.
+    if bjerrum_families(element, species):
+        drawers += (
+            (
+                "bjerrum",
+                lambda save: plot_bjerrum(
+                    element, species=species, save=save, formats=formats, dpi=dpi
+                ),
+            ),
+        )
     for kind, draw in drawers:
         target = base.with_name(f"{settings.name}_{kind}")
         draw(target)

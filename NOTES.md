@@ -18,7 +18,7 @@ It must be **sourced**. `pygcc` comes from PyPI (not conda-forge) and is the one
 sanctioned `pip` in the project.
 
 ```bash
-python -m unittest discover -s tests     # full suite, 827 tests, ~220 s plugged in
+python -m unittest discover -s tests     # full suite, 836 tests, ~220 s plugged in
 MT_SKIP_NOTEBOOKS=1 python -m unittest discover -s tests   # ~95 s
 python tests/test_balance.py             # one file, seconds — use this while iterating
 ruff format microbial_thermo tests && ruff check microbial_thermo tests
@@ -811,7 +811,16 @@ kernels hung because an Output widget captured a figure").
   4.5 MB each (22 MB for five), as every other page does; `webfrontend.md`
   7.1 suggests a CDN option first, which would break the offline promise
   on `index.html`. Left as is, James's call.
-- **#36**: Bjerrum plots, as a separate static figure.
+- **#36**: **done 10 December** on `ai/claude/bjerrum` (cut from #35).
+  `figures/bjerrum.py`: `plot_bjerrum`, `bjerrum_families`,
+  `bjerrum_curves`. A family is drawn when one member is on the element's
+  Eh-pH species list (C: carbonate, acetate, formate; N: ammonia, nitrite,
+  plus hydroxylamine and hydrazine with notebook 06's list; S: sulfide,
+  sulfite, thiosulfate, sulfate; As: arsenate, arsenite). Fe and Mn have
+  none and raise. Written into `figures_out/elements/` by
+  `write_element_figures`. Not added to notebooks 05-07 (would mean
+  re-executing three notebooks); a one-cell `plot_bjerrum("S")` beside each
+  Eh-pH diagram is the obvious follow-up if James wants it there.
 - **#37**: the redox-cycle diagram, with oxidation state on y and the
   oxidative and reductive branches separated on x. Each arrow carries its
   half reaction's potential E, as on the tower, and its electron count. No
