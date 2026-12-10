@@ -153,13 +153,19 @@ class TestPerAtomDisplay(unittest.TestCase):
         from microbial_thermo.oxidation import nosc, per_atom_states
         from microbial_thermo.species import default_registry
 
+        # NOSC assumes S(-II), N(-III) and P(+V). Where a heteroatom is not
+        # at that state the two must differ, by exactly the misread charge
+        # spread over the carbons: DMSO's S is 0, so NOSC reads its carbons
+        # one unit too high.
+        known_exceptions = {"DMSO(aq)": Fraction(1)}
         for species in default_registry().all_species():
             if not species.smiles or "C" not in species.parsed.elements:
                 continue
             with self.subTest(species=species.backend):
                 states = per_atom_states(species.smiles, "C")
                 mean = Fraction(sum(states), len(states))
-                self.assertEqual(mean, nosc(species.formula))
+                offset = known_exceptions.get(species.backend, Fraction(0))
+                self.assertEqual(mean + offset, nosc(species.formula))
 
     def test_missing_element_raises(self):
         from microbial_thermo.oxidation import format_per_atom_states

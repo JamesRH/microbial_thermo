@@ -725,6 +725,24 @@ including older CLI and tower outputs and two 4.2 MB explorer pages, so a
 file in it may predate the current code. Re-run the notebook or command
 that made it before quoting one.
 
+**DMSO is derived, and is the first anchored supplemental entry (10
+December 2026, `ai/claude/dmso-ammonium`).** In no pyGCC database and not in
+OBIGT; derived from Wood's (1981) +0.160 V on our DMS, so the E0' test is
+circular and says so. A supplemental entry with `anchor:` is moved with its
+anchor species away from its temperature (the reaction's free energy held)
+and warns; entries without one are still refused, which
+`test_unanchored_entries_are_still_refused` guards. The backend caches each
+(species, T), so these warnings fire once per backend; tests that look for
+them build a fresh `PygccBackend()`. Two more things it needed: a SMILES now
+fixes a species' oxidation state where the formula rules refuse
+(`balance._species_mean_state`), which is what lets `DMS`/`DMSO` and
+`NH4+ + DMSO -> N2 + DMS` balance with no `key_element`; and NOSC, which
+assumes S(-II), reads DMSO's carbons one unit high, declared in
+`test_oxidation`. Notebook 14's new section compares the in-situ values with
+James's estimates: the gap is mostly 1 mM ammonium, (2/3) RT ln 1000 =
+10.8 kJ per 2 e-. One ion per NH4+ is -13.3 kJ per 2 e- (3 e- to N2). The
+rest of that project is README #41.
+
 ---
 
 ## Where this was left (10 December 2026)

@@ -116,6 +116,11 @@ def lookup_reaction_from_couples(
     )
 
 
+@st.cache_data(show_spinner=False)
+def lookup_catalogued(name: str, key: tuple):
+    return mt.metabolism(name).build(conditions_from_key(key))
+
+
 # --- small helpers -----------------------------------------------------------
 
 
@@ -173,6 +178,19 @@ def _unverified_footnote(provenance) -> None:
         return
     names = ", ".join(s.name for s in unverified)
     st.markdown(f":red[**UNVERIFIED** -- rests on hand-entered value(s) for {names}.]")
+
+
+def _off_temperature_warning(reaction: mt.Reaction) -> None:
+    """Warn when a 25 C-only value was carried to another temperature."""
+    temperature = reaction.conditions.temperature_c
+    names = [species.backend for species in reaction.coefficients]
+    off = mt.supplemental.off_temperature(names, temperature)
+    if off:
+        st.warning(
+            f"{', '.join(off)} is tabulated at 25 °C only. At {temperature:g} °C it is "
+            "carried by holding its reaction with a partner species at the 25 °C value, "
+            "so treat this result as indicative."
+        )
 
 
 # --- shared conditions panel (sidebar, §6.4) --------------------------------
@@ -531,6 +549,7 @@ def _render_reaction(reaction: mt.Reaction, reaction_ph7: mt.Reaction) -> None:
     st.code(str(reaction), language=None)
 
     _unverified_footnote(reaction.provenance())
+    _off_temperature_warning(reaction)
 
     show_dg = st.toggle("Reveal ΔG°′", key="tool3_reveal")
     if show_dg:
@@ -586,8 +605,37 @@ def _render_couple_picker_fallback(conditions: mt.Conditions) -> None:
             _render_reaction(reaction, reaction_ph7)
 
 
+def _render_catalogue_picker(conditions: mt.Conditions) -> None:
+    """Any curated reaction, by group, built at the sidebar's conditions."""
+    library = mt.default_library()
+    group = st.selectbox("Group", library.groups(), key="tool3_group")
+    entries = {entry.label: entry.name for entry in library.in_group(group)}
+    label = st.selectbox("Reaction", list(entries), key="tool3_catalogued")
+    name = entries[label]
+    entry = mt.metabolism(name)
+    if entry.note:
+        st.caption(entry.note)
+    try:
+        reaction = lookup_catalogued(name, conditions_key(conditions))
+        reaction_ph7 = lookup_catalogued(name, conditions_key(conditions.replace(pH=7.0)))
+    except (mt.OutOfRangeError, mt.SpeciesNotFoundError, mt.BalancingError) as exc:
+        st.error(str(exc))
+    else:
+        _render_reaction(reaction, reaction_ph7)
+
+
 def render_tool3(conditions: mt.Conditions) -> None:
     st.subheader("Reaction balancer (to an electron pair)")
+
+    mode = st.radio(
+        "Reaction from",
+        ["a typed equation", "the catalogue"],
+        horizontal=True,
+        key="tool3_mode",
+    )
+    if mode == "the catalogue":
+        _render_catalogue_picker(conditions)
+        return
 
     equation = st.text_input(
         "Equation", key="tool3_equation", placeholder="e.g. NO3- + H2 -> NH2OH"

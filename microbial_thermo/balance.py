@@ -27,7 +27,7 @@ from .exceptions import (
     BalancingError,
     MicrobialThermoError,
 )
-from .oxidation import mean_oxidation_state
+from .oxidation import mean_oxidation_state, per_atom_states
 from .species import Species, default_registry
 
 #: The free electron. Not a database species anywhere, but a first-class
@@ -262,13 +262,30 @@ def side_oxidation_state(side: tuple, element: str) -> Fraction:
         (
             coefficient
             * species.parsed.element_count(element)
-            * mean_oxidation_state(element, species.formula)
+            * _species_mean_state(species, element)
             for species, coefficient in side
             if species.parsed.element_count(element)
         ),
         Fraction(0),
     )
     return weighted / total_atoms
+
+
+def _species_mean_state(species, element: str) -> Fraction:
+    """Mean state of ``element`` in one species: formula rules, else its SMILES.
+
+    The formula route needs every other element at a conventional state, so
+    it refuses both carbon and sulfur in DMS. A SMILES fixes them from the
+    bonds (C -II and S -II in DMS, S 0 in DMSO), which is what lets the
+    DMSO/DMS couple find its redox element without a hint.
+    """
+    try:
+        return mean_oxidation_state(element, species.formula)
+    except MicrobialThermoError:
+        if not species.smiles:
+            raise
+    states = per_atom_states(species.smiles, element)
+    return Fraction(sum(states), len(states))
 
 
 def _side_elements(side: tuple) -> set:
@@ -792,14 +809,12 @@ def infer_couples(equation: str, registry=None) -> tuple:
         for r in left:
             for p in right:
                 try:
-                    if mean_oxidation_state(element, r.formula) == mean_oxidation_state(
-                        element, p.formula
-                    ):
+                    if _species_mean_state(r, element) == _species_mean_state(p, element):
                         continue
                 except MicrobialThermoError:
                     for candidate in (r, p):
                         try:
-                            mean_oxidation_state(element, candidate.formula)
+                            _species_mean_state(candidate, element)
                         except MicrobialThermoError:
                             unassignable[candidate.backend] = element
                     continue
@@ -828,8 +843,8 @@ def infer_couples(equation: str, registry=None) -> tuple:
 
     donors, acceptors = [], []
     for reactant, product, element in found:
-        reactant_state = mean_oxidation_state(element, reactant.formula)
-        product_state = mean_oxidation_state(element, product.formula)
+        reactant_state = _species_mean_state(reactant, element)
+        product_state = _species_mean_state(product, element)
         if reactant_state < product_state:
             # The reactant loses electrons: it is the donor, written oxidatively.
             donors.append((reactant, product, element))

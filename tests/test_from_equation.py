@@ -174,8 +174,11 @@ class TestSupplementalTable(unittest.TestCase):
         modelling placeholder, not a compound, so it can never become
         "verified" in this sense. N2H4(aq) and NH3OH+ are derived from a
         partner and a pKa, so they are no better than their sources.
+        DMSO(aq) is derived from Wood's (1981) DMSO/DMS potential.
         """
-        self.assertEqual(unverified_names(), ["Biomass(aq)", "N2H4(aq)", "NH2OH(aq)", "NH3OH+"])
+        self.assertEqual(
+            unverified_names(), ["Biomass(aq)", "DMSO(aq)", "N2H4(aq)", "NH2OH(aq)", "NH3OH+"]
+        )
 
     def test_refuses_another_temperature_by_default(self):
         with self.assertRaises(OutOfRangeError):

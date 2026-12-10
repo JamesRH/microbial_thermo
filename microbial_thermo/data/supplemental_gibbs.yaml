@@ -140,3 +140,33 @@ species:
       statement about sign and scale, not a number to quote.
       Vary delta_Gf and see whether your conclusion survives; if it does not,
       the conclusion was never about the chemistry.
+
+  # DMSO, the acceptor of DMSO respiration, is in no pyGCC database and not
+  # in OBIGT (checked 10 Dec 2026). It is DERIVED from a literature potential
+  # on this library's own DMS, so the DMSO/DMS couple reproduces that
+  # potential by construction and testing it proves nothing about the data.
+  - backend: "DMSO(aq)"
+    formula: "C2H6OS"
+    display: "(CH_3)_2SO"
+    phase: aq
+    smiles: "CS(C)=O"
+    aliases: [DMSO, "dimethyl sulfoxide", "dimethyl sulphoxide", "dimethylsulfoxide", "(CH3)2SO", "DMSO(aq)"]
+    delta_Gf_kJ_mol: -117.939
+    temperature_c: 25.0
+    anchor: {"dimethyl sulfide": 1, "H2O": 1}
+    verified: false
+    provenance: >-
+      DERIVED AND UNVERIFIED. From E0' = +0.160 V for DMSO + 2H+ + 2e- ->
+      DMS + H2O at pH 7, 25 C (Wood, P. M. (1981) FEBS Lett. 124, 11-14,
+      doi:10.1016/0014-5793(81)80042-7), as that value is commonly cited; the
+      paper itself was not read, so its standard state for DMS (aqueous or
+      gas) is not confirmed. E0 = E0' + 7 x 0.05916 = 0.57412 V, and
+      dGf(DMSO) = dGf(DMS, OBIGT, Schulte 2010: 8.452) + dGf(H2O: -237.178)
+      + 2F E0 (110.787) = -117.939 kJ/mol. Plausibility only: NIST's
+      dfH(l) = -203.4 kJ/mol (Masuda et al. 1994) and S(l) = 188.78 J/(mol K)
+      (Clever & Westrum 1970) put the liquid near -99 kJ/mol; the aqueous
+      value lying about 19 kJ lower says DMSO hydrates strongly, which it
+      does, but that is not a check. No enthalpy: away from 25 C it is
+      anchored to DMS + H2O, i.e. the DMSO/DMS standard potential is held at
+      its 25 C value; an unknown reaction entropy of +-100 J/(mol K) would
+      move it by +-1.5 kJ/mol (8 mV) at 10 C.

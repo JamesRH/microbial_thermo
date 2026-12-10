@@ -37,6 +37,9 @@ name suggestions, half-reaction $E^\circ$/$E^{\circ\prime}$/$E$ potentials, and
 a free-text reaction balancer with a $\Delta G^{\circ\prime}$ reveal. A shared
 sidebar sets temperature, pH, concentrations and the activity model, so
 results can move off the standard state without leaving the browser.
+The reaction tool also builds any reaction in the curated catalogue, picked
+by group, and warns when a result carries a 25 °C-only value to another
+temperature.
 
 ---
 
@@ -574,6 +577,15 @@ looked for and not found, so nobody repeats the search. `NH3OH+` inherits its
 doubt, plus about 0.1 kJ/mol from the p*K*a; `N2H4(aq)` rests on a verified
 parent and carries only the p*K*a's spread (7.93–8.1, about ±0.6 kJ/mol).
 `Biomass(aq)` is unverified permanently and by design.
+
+**DMSO** (`DMSO(aq)`, aliases `DMSO`, `dimethyl sulfoxide`) is in no pyGCC
+database and not in OBIGT. It is derived from the DMSO/DMS potential of
++0.160 V at pH 7 (Wood 1981) on this library's DMS (OBIGT, Schulte 2010), so
+that couple reproduces +0.160 V by construction, and it is unverified. It is
+also the one supplemental entry with an **anchor**: away from 25 °C it moves
+with DMS + H₂O, holding the DMSO/DMS standard potential at its 25 °C value,
+and warns, instead of being refused as hydroxylamine is. An unknown reaction
+entropy of ±100 J/(mol K) would move it by about ±1.5 kJ/mol at 10 °C.
 
 **`Biomass(aq)` is not a compound at all.** `<CH2O>` is a stand-in for cell
 carbon at oxidation state zero, and its value is this library's own glucose
@@ -1867,6 +1879,33 @@ now exist.
     (1 November 2026), which is the natural place to try it.
 - **#17 · Pressure beyond near-surface**, opening up the hydrothermal and deep
     subsurface range pyGCC is actually built for.
+- **#41 · The rest of the reverse N–S coupling (notebook 14's class
+    project).** Done on 10 December 2026: DMSO, sulfammox (to HS⁻ and S⁰),
+    NH₄⁺ + solid S⁰, NH₄⁺ + DMSO and NH₄⁺ past N₂, in the catalogue, the
+    notebook and the app. Left, all needing data from outside pyGCC's
+    direct-access databases:
+    - **Iron sulfides.** Mackinawite, FeS(am) and greigite are in the
+      Thermoddem file bundled with pyGCC (PHREEQC format, log K with a
+      temperature fit; this library reads only GWB). Marcasite is in no
+      bundled database. Then the FeS and FeS₂ sinks with Fe²⁺ activity as an
+      input, pyrite formation with the Thiel et al. (2019) checks
+      (FeS + H₂S → FeS₂ + H₂ ≈ −41 kJ; FeS + polysulfide ≈ −64 to −75),
+      nitrate-dependent pyrite oxidation, reductive pyrite dissolution, and
+      NH₄⁺ → N₂ with FeS₂ as the acceptor.
+    - **Dissolved and other sulfur.** S₈(aq) from its solubility (about
+      19 nM at 25 °C, Kamyshny 2009) for the solid-versus-dissolved
+      comparison; HSₙ⁻ from the speq23 Sₙ²⁻ and literature pKa values;
+      COS (aq and gas), its couples with CO and CO₂, and COS hydrolysis.
+      None of these is in pyGCC or OBIGT. No cited value for biogenic or
+      colloidal S⁰ was looked for yet.
+    - **Figures and app.** Mineral and dissolved-S⁰ lines on notebook 14's
+      ΔG-against-sulfide figure, Frost overlays for C- and Fe-bearing
+      species, and Fe²⁺ and solid/dissolved S⁰ inputs in the app.
+- **#42 · A "Species and terms" table in the app**, generated from the
+    registry: name, formula, aliases, phase, per-atom oxidation states,
+    source, temperature range, verified or not. Also: put DMSO/DMS on the
+    redox tower (it changes notebook 02's figure), and read Wood (1981)
+    itself to confirm the +0.160 V and its standard state for DMS.
 - **#39 · Global element pools and fluxes as Sankey diagrams** — *parked*
     (1 November 2026). This needs a sourced dataset of pools and fluxes, with
     a citation for every number, and this library has none. Thermodynamic

@@ -46,7 +46,7 @@ species:
   - {backend: "HS-",      formula: "HS-",     display: "HS^-",        phase: aq, aliases: [bisulfide, hydrosulfide]}
   - {backend: "H2S(aq)",  formula: "H2S",     display: "H_2S(aq)",    phase: aq, aliases: [H2S, "hydrogen sulfide"]}
   - {backend: "S--",      formula: "S-2",     display: "S^{2-}",      phase: aq, aliases: [sulfide ion, "S-2"]}
-  - {backend: "Sulfur(s)", formula: "S",      display: "S^0",         phase: s,  aliases: [sulfur, "S(0)", S8, "elemental sulfur"]}
+  - {backend: "Sulfur(s)", formula: "S",      display: "S^0",         phase: s,  canonical: true, aliases: [sulfur, "S(0)", S8, "S8(s)", "elemental sulfur", "alpha-S8", "rhombic sulfur", "cyclooctasulfur", "S0"]}
 
   # --- nitrogen ---
   - {backend: "NO3-",    formula: "NO3-",  display: "NO_3^-",  phase: aq, aliases: [nitrate]}
@@ -91,7 +91,8 @@ species:
   # here), and the di- and trimethyl amines with their cations are OBIGT's
   # joule rows from Robinson et al. (2024). DMS and methanethiol are OBIGT
   # imports (Schulte 2010; Schulte & Rogers 2004). TMAO is in no database
-  # here.
+  # here. DMSO is derived from Wood's (1981) DMSO/DMS potential and lives in
+  # supplemental_gibbs.yaml, unverified.
   - {backend: "Methanamine(aq)",  formula: "CH5N",   display: "CH_3NH_2",   phase: aq, smiles: "CN",         aliases: [methylamine, monomethylamine, MMA, "CH3NH2"]}
   - {backend: "methylaminium",    formula: "CH6N+",  display: "CH_3NH_3^+", phase: aq, smiles: "C[NH3+]", aliases: [methylammonium, monomethylammonium, "CH3NH3+"]}
   - {backend: "dimethylamine",    formula: "C2H7N",  display: "(CH_3)_2NH", phase: aq, smiles: "CNC",        aliases: [DMA, "(CH3)2NH"]}

@@ -52,6 +52,16 @@ class SupplementalSpecies:
     aliases: tuple = ()
     verified: bool = False
     provenance: str = ""
+    #: ``((species, coefficient), ...)``: the other side of a reaction whose
+    #: free energy is held at its tabulated value away from ``temperature_c``.
+    #: The entry then follows those species' temperature dependence instead
+    #: of being refused. DMSO is anchored to DMS + H2O, which holds the
+    #: DMSO/DMS standard potential fixed. Every such use warns.
+    anchor: tuple = ()
+
+    def is_off_temperature(self, temperature_c: float) -> bool:
+        """True when ``temperature_c`` is away from the tabulated temperature."""
+        return abs(temperature_c - self.temperature_c) > _TOLERANCE_C
 
     @property
     def provenance_summary(self) -> str:
@@ -134,6 +144,7 @@ def supplemental_species() -> dict:
             aliases=tuple(str(a) for a in item.get("aliases", [])),
             verified=bool(item.get("verified", False)),
             provenance=item.get("provenance", ""),
+            anchor=tuple((str(k), float(v)) for k, v in (item.get("anchor") or {}).items()),
         )
         entries[entry.backend] = entry
     return entries
@@ -148,3 +159,14 @@ def uses_unverified(names) -> list[str]:
     """Which of ``names`` are backed by an unverified supplemental value."""
     table = supplemental_species()
     return sorted({n for n in names if n in table and not table[n].verified})
+
+
+def off_temperature(names, temperature_c: float) -> list[str]:
+    """Which of ``names`` are supplemental values used away from their temperature.
+
+    Those values are either refused there or, when anchored, moved with their
+    anchor and warned about; either way a result built on one deserves a
+    caveat, which is what the web frontend uses this for.
+    """
+    table = supplemental_species()
+    return sorted({n for n in names if n in table and table[n].is_off_temperature(temperature_c)})

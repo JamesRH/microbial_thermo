@@ -719,3 +719,94 @@ metabolisms:
       The most expensive of the three at about +78 kJ/mol e-, because nitrite
       is the weakest donor of them. Uses the unverified <CH2O> biomass
       placeholder.
+
+  # --- ammonium oxidised by sulfur acceptors (the reverse N-S coupling) ---
+  #
+  # The class project of notebook 14: can an anoxic organism oxidise NH4+
+  # with sulfate, elemental sulfur or DMSO? N2 is the gas, as in notebook 14.
+  # No organism is established for any of these; they are thermodynamic
+  # questions, which is why no `organisms:` line is given. One ion per NH4+
+  # (3 e- to N2) is -13.3 kJ per 2 e-, not -20.
+  - name: sulfammox
+    label: Ammonium oxidation with sulfate (sulfammox), to sulfide
+    group: ammonium oxidation, sulfur acceptors
+    donor: ["NH4+", "N2(g)"]
+    acceptor: ["HS-", "SO4-2"]
+    turnover: "NH4+"
+    note: >-
+      8 NH4+ + 3 SO4-2 -> 4 N2 + 3 HS- + 12 H2O + 5 H+. Proposed from
+      anaerobic reactor and sediment studies; no isolate. About -12 kJ per
+      2 e- at standard prime, close to zero in a sediment with millimolar
+      ammonium.
+
+  - name: sulfammox_to_sulfur
+    label: Ammonium oxidation with sulfate, to elemental sulfur
+    group: ammonium oxidation, sulfur acceptors
+    donor: ["NH4+", "N2(g)"]
+    acceptor: ["Sulfur(s)", "SO4-2"]
+    turnover: "NH4+"
+
+  - name: ammonium_oxidation_sulfur
+    label: Ammonium oxidation with elemental sulfur (solid S0)
+    group: ammonium oxidation, sulfur acceptors
+    donor: ["NH4+", "N2(g)"]
+    acceptor: ["HS-", "Sulfur(s)"]
+    turnover: "NH4+"
+    note: >-
+      Solid alpha-S8 at unit activity: the case where the cell reaches the
+      solid itself. Dissolved S8(aq) and polysulfide acceptors are not in the
+      library yet (README Future work).
+
+  - name: ammonium_oxidation_dmso
+    label: Ammonium oxidation with DMSO
+    group: ammonium oxidation, sulfur acceptors
+    donor: ["NH4+", "N2(g)"]
+    acceptor: ["dimethyl sulfide", "DMSO(aq)"]
+    turnover: "NH4+"
+    key_element: S
+    note: >-
+      DMSO is derived from Wood's (1981) DMSO/DMS potential of +0.160 V and
+      is unverified, and 25 C only (held at that potential elsewhere).
+
+  # Past N2, for comparison: every one is endergonic by 50-120 kJ per 2 e-.
+  - name: ammonium_to_nitrous_oxide_sulfate
+    label: Ammonium oxidation to N2O with sulfate
+    group: ammonium oxidation, sulfur acceptors
+    donor: ["NH4+", "N2O(aq)"]
+    acceptor: ["HS-", "SO4-2"]
+    turnover: "NH4+"
+
+  - name: ammonium_to_nitrous_oxide_sulfur
+    label: Ammonium oxidation to N2O with elemental sulfur
+    group: ammonium oxidation, sulfur acceptors
+    donor: ["NH4+", "N2O(aq)"]
+    acceptor: ["HS-", "Sulfur(s)"]
+    turnover: "NH4+"
+
+  - name: ammonium_to_nitrite_sulfate
+    label: Ammonium oxidation to nitrite with sulfate
+    group: ammonium oxidation, sulfur acceptors
+    donor: ["NH4+", "NO2-"]
+    acceptor: ["HS-", "SO4-2"]
+    turnover: "NH4+"
+
+  - name: ammonium_to_nitrite_sulfur
+    label: Ammonium oxidation to nitrite with elemental sulfur
+    group: ammonium oxidation, sulfur acceptors
+    donor: ["NH4+", "NO2-"]
+    acceptor: ["HS-", "Sulfur(s)"]
+    turnover: "NH4+"
+
+  - name: ammonium_to_nitrate_sulfate
+    label: Ammonium oxidation to nitrate with sulfate
+    group: ammonium oxidation, sulfur acceptors
+    donor: ["NH4+", "NO3-"]
+    acceptor: ["HS-", "SO4-2"]
+    turnover: "NH4+"
+
+  - name: ammonium_to_nitrate_sulfur
+    label: Ammonium oxidation to nitrate with elemental sulfur
+    group: ammonium oxidation, sulfur acceptors
+    donor: ["NH4+", "NO3-"]
+    acceptor: ["HS-", "Sulfur(s)"]
+    turnover: "NH4+"

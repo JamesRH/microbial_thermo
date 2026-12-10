@@ -360,7 +360,7 @@ class PygccBackend(ThermoBackend):
                 return self._supplementary_gibbs_cal(name, temperature_c, pressure)
             if name in self.external_species:
                 return self._external_gibbs_cal(name, temperature_c, pressure)
-            supplemented = self._supplemental_gibbs_cal(name, temperature_c)
+            supplemented = self._supplemental_gibbs_cal(name, temperature_c, pressure)
             if supplemented is not None:
                 return supplemented
             raise SpeciesNotFoundError(name, suggestions=self.suggest(name))
@@ -467,10 +467,21 @@ class PygccBackend(ThermoBackend):
         ).dG
         return float(raw if not hasattr(raw, "__len__") else raw[0])
 
-    def _supplemental_gibbs_cal(self, name: str, temperature_c: float):
+    def _supplemental_gibbs_cal(self, name: str, temperature_c: float, pressure=None):
         """Hand-entered value for a species no database carries, or None.
 
         Unverified entries warn on every use; see :mod:`..supplemental`.
+
+        An *anchored* entry is usable away from its tabulated temperature:
+        the reaction from it to its anchor species keeps its tabulated free
+        energy, so the entry moves with the anchors,
+
+        .. math::
+            G(T) = G(T_0) + \\sum_i \\nu_i [G_i(T) - G_i(T_0)]
+
+        and a warning says so. That is an approximation (it sets the
+        reaction entropy to zero), chosen over refusing because the
+        alternative a user reaches for is a 25 C number at 10 C.
         """
         from ..supplemental import supplemental_species
 
@@ -478,6 +489,27 @@ class PygccBackend(ThermoBackend):
         if entry is None:
             return None
         entry.warn_if_unverified()
+        if entry.anchor and entry.is_off_temperature(temperature_c):
+            reference_t = entry.temperature_c
+            reference_p = self._pressure_for(reference_t, None)
+            shift = sum(
+                coefficient
+                * (
+                    self._compute_gibbs_cal(anchor, temperature_c, pressure)
+                    - self._compute_gibbs_cal(anchor, reference_t, reference_p)
+                )
+                for anchor, coefficient in entry.anchor
+            )
+            partners = " + ".join(anchor for anchor, _ in entry.anchor)
+            warnings.warn(
+                f"{name} is tabulated at {reference_t:g} C only. At {temperature_c:g} C "
+                f"it is moved with {partners}, holding the free energy of the "
+                f"reaction between them at its {reference_t:g} C value. "
+                "Treat the result as indicative.",
+                UserWarning,
+                stacklevel=4,
+            )
+            return entry.delta_Gf_kJ_mol * 1000.0 / 4.184 + shift
         value_kj = entry.gibbs_kJ_mol(temperature_c, allow_extrapolation=self._allow_extrapolation)
         return value_kj * 1000.0 / 4.184  # kJ/mol -> cal/mol
 

@@ -854,3 +854,317 @@ print(f"RT ln 10 at 10 °C: {R_KJ * temperature_k * np.log(10):.2f} kJ/mol")
 # The reaction is as favourable in the water as in the cell; there is just
 # almost nothing to run it on. What the habitats lack is supply, and what the
 # cell supplies is the meeting.
+
+# %% [markdown]
+# ## The reverse coupling: ammonium as the donor (class project)
+#
+# Everything above runs electrons from sulfur to nitrogen. The project question
+# runs them the other way: **can an anoxic organism oxidise ammonium with a
+# sulfur compound as the acceptor?** The sediment slide already showed one case,
+# ammonium oxidised by sulfate (*sulfammox*). This section adds elemental sulfur
+# and dimethyl sulfoxide (DMSO), and asks what happens if ammonium is taken
+# past N₂.
+#
+# **Conditions** (the project defaults): 10 °C, pH 7.5, 10 mM sulfate, 1 mM total
+# ammonia, 0.1 mM total sulfide, N₂ at 0.78 bar (air), 1 µM nitrite and nitrate,
+# 10 nM N₂O, 1 nM each of DMS and DMSO, CO₂ at 10⁻³ atm, solids at unit
+# activity. Elemental sulfur is solid α-S₈ at unit activity: the case where the
+# cell reaches the solid itself, by contact or extracellular electron transfer.
+#
+# **What is not here yet**, and why: dissolved S₈(aq), polysulfides, COS and the
+# iron-sulfide minerals (mackinawite, greigite, marcasite) need data from
+# outside pyGCC's direct-access databases and are listed in the README's
+# *Future work*. So are the mineral sulfide sinks.
+#
+# **DMSO is not in any database** (pyGCC or OBIGT). Its formation energy is
+# derived from the DMSO/DMS potential of +0.160 V at pH 7 (Wood 1981), on this
+# library's DMS, and is marked unverified. It is tabulated at 25 °C only; at
+# 10 °C the library holds the DMSO/DMS standard potential at its 25 °C value
+# and warns. An unknown reaction entropy of ±100 J/(mol K) would move it by
+# about ±1.5 kJ/mol.
+#
+# The half reactions, as reductions:
+#
+# $$SO_4^{2-} + 9H^+ + 8e^- \rightarrow HS^- + 4H_2O$$
+#
+# $$S^0 + H^+ + 2e^- \rightarrow HS^-$$
+#
+# $$(CH_3)_2SO + 2H^+ + 2e^- \rightarrow (CH_3)_2S + H_2O \qquad E^{\circ\prime} = +0.160\ \text{V}$$
+#
+# $$N_2 + 8H^+ + 6e^- \rightarrow 2NH_4^+$$
+#
+# All ten reactions are in the library's catalogue, in the group
+# *ammonium oxidation, sulfur acceptors*. Per 2 electrons, at standard prime
+# and in situ, with the number of ions (−20 kJ/mol each, Schink 1997) that one
+# NH₄⁺ could pump. Ammonium gives 3 electrons on its way to N₂, so **one ion per
+# NH₄⁺ is −13.3 kJ per 2 e⁻**, not −20.
+
+# %%
+PROJECT = mt.Conditions(
+    temperature_c=10.0,
+    pH=7.5,
+    total_concentrations={"sulfate": 10e-3, "ammonia": 1e-3, "sulfide": 1e-4, "nitrite": 1e-6},
+    concentrations={
+        "NO3-": 1e-6,
+        "N2O(aq)": 1e-8,
+        "dimethyl sulfide": 1e-9,
+        "DMSO(aq)": 1e-9,
+    },
+    partial_pressures={"N2(g)": 0.78, "CO2(g)": 1e-3},
+)
+REVERSE = [
+    entry.name for entry in mt.default_library().in_group("ammonium oxidation, sulfur acceptors")
+]
+ONE_ION_PER_2E = -20.0 * 2.0 / 3.0  # one ion per NH4+, which gives 3 e- on its way to N2
+
+
+def per_2e(name, conditions, standard=False):
+    reaction = mt.metabolism(name).build(conditions)
+    value = reaction.delta_G_standard_prime if standard else reaction.delta_G
+    return 2.0 * value.magnitude / float(reaction.n_electrons), reaction
+
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    rows = []
+    for name in REVERSE:
+        in_situ, reaction = per_2e(name, PROJECT)
+        g0, _ = per_2e(name, standard, standard=True)
+        electrons_per_nh4 = float(reaction.n_electrons) / mt.metabolism(name).turnovers(reaction)
+        rows.append(
+            {
+                "reaction": mt.metabolism(name).label,
+                "ΔG°′ per 2 e⁻": g0,
+                "ΔG per 2 e⁻": in_situ,
+                "ions per NH₄⁺": (
+                    -in_situ * electrons_per_nh4 / 2.0 / 20.0 if in_situ < 0 else np.nan
+                ),
+            }
+        )
+reverse_table = pd.DataFrame(rows).set_index("reaction")
+notes = sorted({str(w.message).split(".")[0] for w in caught if "DMSO" in str(w.message)})
+print("\n".join(notes))
+reverse_table.round(1)
+
+
+# %% [markdown]
+# Read down the in-situ column:
+#
+# * **DMSO pays well**: −74 kJ per 2 e⁻, about 5.6 ions per NH₄⁺. It is the one
+#   acceptor here with a potential well above N₂/NH₄⁺ (+0.16 V against about
+#   −0.28 V for N₂ gas at pH 7). What it lacks is supply: the project puts it
+#   at 1 nM.
+# * **Solid S⁰ only just pays one ion**: −14.4 kJ per 2 e⁻, 1.1 ions per NH₄⁺.
+#   Its standard value is close to zero (−1.7); the energy comes from keeping
+#   the sulfide low.
+# * **Sulfammox to sulfide does not pay one ion**: −3.3 kJ per 2 e⁻, a quarter
+#   of an ion per NH₄⁺. To S⁰ it is uphill (+0.4).
+# * **Past N₂, nothing pays.** Every route to N₂O, nitrite or nitrate is uphill
+#   by 50 to 110 kJ per 2 e⁻, with either acceptor.
+#
+# **Against the expected values.** The quick estimates (sulfammox ≈ −10, S⁰
+# ≈ −20, DMSO ≈ −85, past N₂ +50 to +110) fit the standard-prime column for
+# sulfammox (−11.8) and DMSO (−84.5), and the in-situ column past N₂. The
+# in-situ values for the three N₂-forming reactions are less negative than the
+# estimates by more than 3 kJ, and one term accounts for most of it:
+# **ammonium at 1 mM**. Each 2 e⁻ consumes ⅔ NH₄⁺, which costs
+# ⅔ RT ln 1000 = 10.8 kJ at 10 °C. Changing one condition at a time:
+
+# %%
+print(f"one ion per NH4+ = {ONE_ION_PER_2E:.1f} kJ per 2 e-")
+for name in ("sulfammox", "ammonium_oxidation_sulfur", "ammonium_oxidation_dmso"):
+    steps = {"ΔG°′ (25 °C, pH 7, unit activity)": per_2e(name, standard, standard=True)[0]}
+    steps["in situ"] = per_2e(name, PROJECT)[0]
+    unit_nh4 = PROJECT.replace(
+        total_concentrations={**PROJECT.total_concentrations, "ammonia": 1.0}
+    )
+    steps["in situ, NH₄⁺ at 1 M"] = per_2e(name, unit_nh4)[0]
+    steps["in situ, at 25 °C"] = per_2e(name, PROJECT.replace(temperature_c=25.0))[0]
+    print(name, "  ".join(f"{k}: {v:+.1f}" for k, v in steps.items()))
+
+
+# %% [markdown]
+# With ammonium at 1 M, DMSO lands on −85 and sulfammox on −14. For S⁰ the
+# estimate of −20 lies between the in-situ value at 10 °C (−14.4) and at 25 °C
+# (−18.7): this reaction releases 5/3 H⁺ and one HS⁻ per 2 e⁻, so its entropy
+# term is large and the temperature matters by about 4 kJ.
+#
+# ### How sulfide sets the energy
+#
+# Sulfide is the product of both sulfur acceptors, so removing it is what
+# makes them pay. Each line below holds everything else at the defaults.
+
+# %%
+SULFIDE = np.logspace(-9, -2, 57)
+LINES = {
+    "ammonium_oxidation_sulfur": ("NH₄⁺ + S⁰(s) → N₂ + HS⁻", "#1B9E77"),
+    "sulfammox": ("NH₄⁺ + SO₄²⁻ → N₂ + HS⁻", "#D95F02"),
+    "sulfammox_to_sulfur": ("NH₄⁺ + SO₄²⁻ → N₂ + S⁰(s)", "#7570B3"),
+}
+curves = {}
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")
+    for name in LINES:
+        curves[name] = np.array(
+            [
+                per_2e(
+                    name,
+                    PROJECT.replace(
+                        total_concentrations={**PROJECT.total_concentrations, "sulfide": s}
+                    ),
+                )[0]
+                for s in SULFIDE
+            ]
+        )
+    dmso_in_situ = per_2e("ammonium_oxidation_dmso", PROJECT)[0]
+
+for name, values in curves.items():
+    floor = SULFIDE[values <= ONE_ION_PER_2E]
+    reach = f"below {floor.max():.1e} M" if floor.size else "nowhere on this axis"
+    print(f"{name}: {values[0]:+.1f} at 1 nM, {values[-1]:+.1f} at 10 mM; one ion per NH4+ {reach}")
+
+
+# %% [markdown]
+# Elemental sulfur clears one ion per NH₄⁺ below about 0.13 mM total sulfide,
+# so the project's 0.1 mM sits just on the paying side. Sulfammox to sulfide
+# never reaches the floor on this axis: even at 1 nM sulfide it gives −10 kJ
+# per 2 e⁻. Sulfammox to S⁰ makes no sulfide and does not move. Whether an
+# iron sulfide sink (FeS or FeS₂) changes this, as FeS does for S⁰
+# disproportionation in notebook 07, waits for the mineral data.
+#
+# The figure is written to `figures_out/14_slides/` with the other slides.
+#
+# **Colour check.** The line colours are ColorBrewer Dark2. The cell below
+# simulates protan, deutan and tritan vision (Machado et al. 2009, full
+# severity) and reports the smallest CIE76 difference between any two colours.
+# It is a report, not a test.
+
+# %%
+figure, ax = plt.subplots(figsize=(6.4, 4.2))
+# Direct labels: (x position, offset in points, vertical alignment) per line.
+LABEL_AT = {
+    "ammonium_oxidation_sulfur": (1e-2, (4, 0), "center"),
+    "sulfammox": (1e-6, (0, -6), "top"),
+    "sulfammox_to_sulfur": (1e-8, (0, 3), "bottom"),
+}
+for name, (label, colour) in LINES.items():
+    values = curves[name]
+    ax.plot(SULFIDE, values, color=colour, linewidth=2.0)
+    x, offset, align = LABEL_AT[name]
+    ax.annotate(
+        label,
+        xy=(x, np.interp(np.log10(x), np.log10(SULFIDE), values)),
+        xytext=offset,
+        textcoords="offset points",
+        va=align,
+        fontsize=8.5,
+        color=colour,
+    )
+ax.axhline(0.0, color="#999999", linewidth=0.8)
+ax.axhline(ONE_ION_PER_2E, color="#555555", linewidth=1.0, linestyle="--")
+ax.annotate(
+    "one ion per NH₄⁺",
+    xy=(SULFIDE[0], ONE_ION_PER_2E),
+    xytext=(2, -3),
+    textcoords="offset points",
+    va="top",
+    fontsize=8.5,
+    color="#555555",
+)
+ax.axvline(1e-4, color="#BBBBBB", linewidth=0.8, linestyle=":")
+ax.annotate(
+    "0.1 mM",
+    xy=(1e-4, 1.0),
+    xycoords=("data", "axes fraction"),
+    xytext=(3, -3),
+    textcoords="offset points",
+    va="top",
+    fontsize=8,
+    color="#888888",
+)
+ax.annotate(
+    f"NH₄⁺ + DMSO → N₂ + DMS: {dmso_in_situ:.0f}, off scale".replace("-", "−"),
+    xy=(0.98, 0.03),
+    xycoords="axes fraction",
+    ha="right",
+    fontsize=8.5,
+    color="#E7298A",
+)
+ax.set_xscale("log")
+ax.set_xlim(SULFIDE[0], SULFIDE[-1])
+ax.set_ylim(top=4.5)  # room for the label on the sulfate-to-S0 line
+ax.set_xlabel("total sulfide (M)")
+ax.set_ylabel("ΔG (kJ per 2 e⁻)")
+ax.tick_params(which="both", direction="in", top=True, right=True)
+figure.tight_layout()
+figure.savefig(SLIDES / "15_ammonium_sulfur_acceptors.png", dpi=200, bbox_inches="tight")
+figure.savefig(SLIDES / "15_ammonium_sulfur_acceptors.svg", bbox_inches="tight")
+plt.show()
+
+
+# %%
+# Colour-vision check: Machado, Oliveira & Fernandes (2009) matrices at full
+# severity, in linear RGB, then the smallest CIE76 colour difference between
+# any two line colours. Reported, not enforced.
+MACHADO = {
+    "protan": [
+        [0.152286, 1.052583, -0.204868],
+        [0.114503, 0.786281, 0.099216],
+        [-0.003882, -0.048116, 1.051998],
+    ],
+    "deutan": [
+        [0.367322, 0.860646, -0.227968],
+        [0.280085, 0.672501, 0.047413],
+        [-0.011820, 0.042940, 0.968881],
+    ],
+    "tritan": [
+        [1.255528, -0.076749, -0.178779],
+        [-0.078411, 0.930809, 0.147602],
+        [0.004733, 0.691367, 0.303900],
+    ],
+}
+
+
+def _linear(rgb):
+    rgb = np.asarray(rgb, dtype=float)
+    return np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+
+
+def _lab(linear_rgb):
+    xyz = np.array(
+        [[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]]
+    ) @ np.clip(linear_rgb, 0, 1)
+    xyz = xyz / np.array([0.95047, 1.0, 1.08883])
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    return np.array([116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])])
+
+
+from matplotlib.colors import to_rgb  # noqa: E402
+
+line_colours = {label: colour for label, colour in LINES.values()}
+line_colours["DMSO label"] = "#E7298A"
+for vision, matrix in [("normal", np.eye(3)), *MACHADO.items()]:
+    labs = {k: _lab(np.asarray(matrix) @ _linear(to_rgb(c))) for k, c in line_colours.items()}
+    keys = list(labs)
+    pairs = [
+        (np.linalg.norm(labs[a] - labs[b]), a, b) for i, a in enumerate(keys) for b in keys[i + 1 :]
+    ]
+    worst = min(pairs)
+    print(f"{vision:7s} smallest ΔE = {worst[0]:5.1f}  ({worst[1]} vs {worst[2]})")
+
+# %% [markdown]
+# The weakest pair is under deutan vision, the S⁰ line against the DMSO label.
+# The label is text in its own corner, not a line, so position carries it.
+#
+# **Sources for this section**
+#
+# * Machado, G. M., Oliveira, M. M. & Fernandes, L. A. F. (2009) A
+#   physiologically-based model for simulation of color vision deficiency.
+#   *IEEE Trans. Vis. Comput. Graph.* 15, 1291–1298.
+# * Schink, B. (1997) Energetics of syntrophic cooperation in methanogenic
+#   degradation. *Microbiol. Mol. Biol. Rev.* 61, 262–280.
+# * Schulte, M. (2010) *Aquat. Geochem.* 16, 621–637: the DMS data, via
+#   OBIGT.
+# * Wood, P. M. (1981) The redox potential for dimethyl sulphoxide reduction
+#   to dimethyl sulphide. *FEBS Lett.* 124, 11–14. The +0.160 V is the value
+#   as commonly cited; the paper itself was not read here.
