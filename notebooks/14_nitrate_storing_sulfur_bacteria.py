@@ -867,14 +867,24 @@ print(f"RT ln 10 at 10 °C: {R_KJ * temperature_k * np.log(10):.2f} kJ/mol")
 #
 # **Conditions** (the project defaults): 10 °C, pH 7.5, 10 mM sulfate, 1 mM total
 # ammonia, 0.1 mM total sulfide, N₂ at 0.78 bar (air), 1 µM nitrite and nitrate,
-# 10 nM N₂O, 1 nM each of DMS and DMSO, CO₂ at 10⁻³ atm, solids at unit
-# activity. Elemental sulfur is solid α-S₈ at unit activity: the case where the
-# cell reaches the solid itself, by contact or extracellular electron transfer.
+# 10 nM N₂O, 1 nM each of DMS and DMSO, COS at 0.5 ppb (5 × 10⁻¹⁰ atm), CO₂
+# at 10⁻³ atm, solids at unit activity. Elemental sulfur is taken two ways:
+# solid α-S₈ at unit activity, the case where the cell reaches the solid itself
+# by contact or extracellular electron transfer; and dissolved S₈(aq) at its
+# saturation, 11 nM at 10 °C, the case where the cell must take sulfur up.
 #
-# **What is not here yet**, and why: dissolved S₈(aq), polysulfides, COS and the
-# iron-sulfide minerals (mackinawite, greigite, marcasite) need data from
-# outside pyGCC's direct-access databases and are listed in the README's
-# *Future work*. So are the mineral sulfide sinks.
+# **What is not here yet**: the protonated polysulfides HSₙ⁻, whose acid
+# constants could not be traced to a readable source, and Frost-diagram
+# overlays of the new species. Both are in the README's *Future work*. The
+# iron sulfides, the sinks and the pyrite reactions are at the end of this
+# section.
+#
+# **S₈(aq) and COS are not in any database either.** S₈(aq) comes from
+# Kamyshny's (2009) solubility measurements: ΔG = +42.93 kJ and ΔH = +47.4 kJ
+# for S₈(s) → S₈(aq). COS(g) is from the NIST-JANAF tables, and COS(aq) from
+# that by its Henry's law constant (0.020 mol L⁻¹ bar⁻¹ at 25 °C). All three
+# are marked unverified, and away from 25 °C each follows its partner species
+# through a measured enthalpy, with a warning.
 #
 # **DMSO is not in any database** (pyGCC or OBIGT). Its formation energy is
 # derived from the DMSO/DMS potential of +0.160 V at pH 7 (Wood 1981), on this
@@ -891,9 +901,13 @@ print(f"RT ln 10 at 10 °C: {R_KJ * temperature_k * np.log(10):.2f} kJ/mol")
 #
 # $$(CH_3)_2SO + 2H^+ + 2e^- \rightarrow (CH_3)_2S + H_2O \qquad E^{\circ\prime} = +0.160\ \text{V}$$
 #
+# $$S_8(aq) + 8H^+ + 16e^- \rightarrow 8HS^-$$
+#
+# $$S^0 + CO_2 + 2H^+ + 2e^- \rightarrow COS + H_2O$$
+#
 # $$N_2 + 8H^+ + 6e^- \rightarrow 2NH_4^+$$
 #
-# All ten reactions are in the library's catalogue, in the group
+# All thirteen reactions are in the library's catalogue, in the group
 # *ammonium oxidation, sulfur acceptors*. Per 2 electrons, at standard prime
 # and in situ, with the number of ions (−20 kJ/mol each, Schink 1997) that one
 # NH₄⁺ could pump. Ammonium gives 3 electrons on its way to N₂, so **one ion per
@@ -909,8 +923,9 @@ PROJECT = mt.Conditions(
         "N2O(aq)": 1e-8,
         "dimethyl sulfide": 1e-9,
         "DMSO(aq)": 1e-9,
+        "S8(aq)": 1.1e-8,  # saturation at 10 C (Kamyshny 2009); 19 nM is a 25 C figure
     },
-    partial_pressures={"N2(g)": 0.78, "CO2(g)": 1e-3},
+    partial_pressures={"N2(g)": 0.78, "CO2(g)": 1e-3, "COS(g)": 0.5e-9},
 )
 REVERSE = [
     entry.name for entry in mt.default_library().in_group("ammonium oxidation, sulfur acceptors")
@@ -942,7 +957,13 @@ with warnings.catch_warnings(record=True) as caught:
             }
         )
 reverse_table = pd.DataFrame(rows).set_index("reaction")
-notes = sorted({str(w.message).split(".")[0] for w in caught if "DMSO" in str(w.message)})
+notes = sorted(
+    {
+        str(w.message).split(".")[0]
+        for w in caught
+        if any(key in str(w.message) for key in ("DMSO", "COS", "S8"))
+    }
+)
 print("\n".join(notes))
 reverse_table.round(1)
 
@@ -961,6 +982,11 @@ reverse_table.round(1)
 #   of an ion per NH₄⁺. To S⁰ it is uphill (+0.4).
 # * **Past N₂, nothing pays.** Every route to N₂O, nitrite or nitrate is uphill
 #   by 50 to 110 kJ per 2 e⁻, with either acceptor.
+# * **COS as the product costs energy**: −5.6 kJ per 2 e⁻ with S⁰ (−1.1 with
+#   sulfate), against −14.4 for the same S⁰ reduced to HS⁻. The gap is COS
+#   hydrolysis, worked out below. The quick estimate was −7 to −8.
+# * **Dissolved S₈ at saturation matches the solid**: −14.4 either way, as it
+#   must, since the dissolved sulfur is in equilibrium with the solid.
 #
 # **Against the expected values.** The quick estimates (sulfammox ≈ −10, S⁰
 # ≈ −20, DMSO ≈ −85, past N₂ +50 to +110) fit the standard-prime column for
@@ -988,6 +1014,90 @@ for name in ("sulfammox", "ammonium_oxidation_sulfur", "ammonium_oxidation_dmso"
 # estimate of −20 lies between the in-situ value at 10 °C (−14.4) and at 25 °C
 # (−18.7): this reaction releases 5/3 H⁺ and one HS⁻ per 2 e⁻, so its entropy
 # term is large and the temperature matters by about 4 kJ.
+#
+# ### Solid or dissolved sulfur
+#
+# The standard free energies differ a lot: S₈(aq)'s standard state is 1 M,
+# far above saturation, so per 2 e⁻ it carries ⅛ of the +42.9 kJ dissolution
+# energy as extra drive. In situ, the only difference is how far the dissolved
+# sulfur is from saturation, and it enters as ⅛ RT ln(ratio) per 2 e⁻: a
+# factor of ten in S₈(aq) moves the reaction by 0.7 kJ.
+
+# %%
+backend = mt.get_backend()
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")
+    dissolution = (
+        backend.delta_Gf("S8(aq)", PROJECT.temperature_c)
+        - 8 * backend.delta_Gf("Sulfur(s)", PROJECT.temperature_c)
+    ).magnitude
+    rt = 8.314462618e-3 * (PROJECT.temperature_c + 273.15)
+    saturation = np.exp(-dissolution / rt)
+    print(f"S8(aq) saturation at {PROJECT.temperature_c:g} C: {saturation * 1e9:.1f} nM")
+    sulfur_rows = {"solid S⁰, unit activity": per_2e("ammonium_oxidation_sulfur", PROJECT)}
+    for label, s8 in [("at saturation", saturation), ("1 nM", 1e-9), ("0.1 nM", 1e-10)]:
+        case = PROJECT.replace(concentrations={**PROJECT.concentrations, "S8(aq)": s8})
+        sulfur_rows[f"S₈(aq), {label}"] = per_2e("ammonium_oxidation_dissolved_sulfur", case)
+    sulfur_table = pd.DataFrame(
+        {
+            "ΔG per 2 e⁻": {k: v[0] for k, v in sulfur_rows.items()},
+            "ΔG°′ per 2 e⁻ (10 °C)": {
+                k: 2 * v[1].delta_G_standard_prime.magnitude / float(v[1].n_electrons)
+                for k, v in sulfur_rows.items()
+            },
+        }
+    )
+sulfur_table.round(2)
+
+
+# %% [markdown]
+# A cell that has to take sulfur up from solution loses almost nothing
+# thermodynamically, as long as the dissolved sulfur stays near saturation.
+# It drops below one ion per NH₄⁺ (−13.3) only when S₈(aq) falls to about a
+# tenth of a nanomolar. What dissolved sulfur at 11 nM limits is rate, and
+# this calculation says nothing about rate.
+#
+# ### COS: the product, and its hydrolysis
+#
+# Making COS instead of HS⁻ is the sulfide route with COS hydrolysis run
+# backwards. Hydrolysis is not a redox reaction:
+#
+# $$COS + H_2O \rightarrow CO_2 + HS^- + H^+$$
+#
+# So the COS variant and the sulfide variant must differ by exactly the
+# hydrolysis free energy, at any conditions. The cell checks that.
+
+# %%
+from microbial_thermo.reaction import gibbs, standard_gibbs  # noqa: E402
+
+registry = mt.default_registry()
+HYDROLYSIS = {
+    registry.resolve("COS(g)"): -1,
+    registry.resolve("H2O"): -1,
+    registry.resolve("CO2(g)"): 1,
+    registry.resolve("HS-"): 1,
+    registry.resolve("H+"): 1,
+}
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")
+    hydrolysis_standard = standard_gibbs(HYDROLYSIS, PROJECT, backend).magnitude
+    hydrolysis = gibbs(HYDROLYSIS, PROJECT, backend).magnitude
+    to_sulfide = per_2e("ammonium_oxidation_sulfur", PROJECT)[0]
+    to_cos = per_2e("ammonium_oxidation_sulfur_to_cos", PROJECT)[0]
+print(
+    f"COS(g) + H2O -> CO2(g) + HS- + H+: ΔG° {hydrolysis_standard:+.1f}, in situ {hydrolysis:+.1f} kJ"
+)
+print(
+    f"S0 -> HS- route {to_sulfide:+.2f} = COS route {to_cos:+.2f} + hydrolysis {hydrolysis:+.2f}"
+    f" (difference {to_sulfide - to_cos - hydrolysis:+.1e})"
+)
+
+
+# %% [markdown]
+# Hydrolysis is downhill even at 0.5 ppb COS. A cell that made COS would leave
+# the hydrolysis energy, about 9 kJ per 2 e⁻, to whatever hydrolysed it;
+# carbonic anhydrase does that readily. With COS as the product, the S⁰
+# reaction no longer pays one ion.
 #
 # ### How sulfide sets the energy
 #
@@ -1029,8 +1139,7 @@ for name, values in curves.items():
 # so the project's 0.1 mM sits just on the paying side. Sulfammox to sulfide
 # never reaches the floor on this axis: even at 1 nM sulfide it gives −10 kJ
 # per 2 e⁻. Sulfammox to S⁰ makes no sulfide and does not move. Whether an
-# iron sulfide sink (FeS or FeS₂) changes this, as FeS does for S⁰
-# disproportionation in notebook 07, waits for the mineral data.
+# iron sulfide sink changes this is the last part of the section.
 #
 # The figure is written to `figures_out/14_slides/` with the other slides.
 #
@@ -1153,6 +1262,233 @@ for vision, matrix in [("normal", np.eye(3)), *MACHADO.items()]:
     print(f"{vision:7s} smallest ΔE = {worst[0]:5.1f}  ({worst[1]} vs {worst[2]})")
 
 # %% [markdown]
+# ### Iron sulfide sinks
+#
+# With Fe²⁺ in the water, the sulfide an acceptor makes can leave as an iron
+# sulfide instead of staying dissolved, as FeS does for S⁰
+# disproportionation in notebook 07. The reaction then consumes Fe²⁺ instead
+# of releasing HS⁻:
+#
+# $$2NH_4^+ + 3S^0 + 3Fe^{2+} \rightarrow N_2 + 3FeS + 8H^+$$
+#
+# $$2NH_4^+ + 6S^0 + 3Fe^{2+} \rightarrow N_2 + 3FeS_2 + 8H^+$$
+#
+# The FeS is mackinawite, the iron sulfide that forms first in sediments. No
+# pyGCC database has it; **Thermoddem** (Blanc et al. 2012), bundled with
+# pyGCC, does, as a log K with a temperature function, and the library reads
+# it the way it reads the GWB minerals. Pyrite rebuilt the same way lands
+# 0.75 kJ/mol from pyGCC's own pyrite, which is the size of the error this
+# route carries. **Fe²⁺ is 10 µM here**, an assumption; the figure scans it.
+
+# %%
+IRON = PROJECT.replace(
+    concentrations={**PROJECT.concentrations, "Fe++": 1e-5},
+    partial_pressures={**PROJECT.partial_pressures, "H2(g)": 1e-6},
+)
+SINKS = {
+    "ammonium_oxidation_sulfur_fes_sink": ("S⁰ → FeS", "#1B9E77", "-"),
+    "ammonium_oxidation_sulfur_pyrite_sink": ("S⁰ → FeS₂", "#1B9E77", "--"),
+    "sulfammox_fes_sink": ("SO₄²⁻ → FeS", "#D95F02", "-"),
+    "sulfammox_pyrite_sink": ("SO₄²⁻ → FeS₂", "#D95F02", "--"),
+}
+FE2 = np.logspace(-9, -3, 49)
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")
+    sink_curves = {
+        name: np.array(
+            [
+                per_2e(name, IRON.replace(concentrations={**IRON.concentrations, "Fe++": fe}))[0]
+                for fe in FE2
+            ]
+        )
+        for name in SINKS
+    }
+    sink_table = pd.Series(
+        {SINKS[name][0]: per_2e(name, IRON)[0] for name in SINKS}, name="ΔG per 2 e⁻"
+    )
+    # How far the default water is from mackinawite saturation.
+    FES_DISSOLUTION = {
+        registry.resolve("Mackinawite"): -1,
+        registry.resolve("H+"): -1,
+        registry.resolve("Fe++"): 1,
+        registry.resolve("HS-"): 1,
+    }
+    fes_dissolution = gibbs(FES_DISSOLUTION, IRON, backend).magnitude
+    gain = (
+        per_2e("ammonium_oxidation_sulfur_fes_sink", IRON)[0]
+        - per_2e("ammonium_oxidation_sulfur", IRON)[0]
+    )
+rt_ln10 = 8.314462618e-3 * (IRON.temperature_c + 273.15) * np.log(10)
+print(f"mackinawite saturation index at the defaults: {fes_dissolution / rt_ln10:+.2f}")
+print(f"FeS sink gain over the HS- route: {gain:+.2f} kJ per 2 e- (= -ΔG of FeS dissolution)")
+for name, values in sink_curves.items():
+    pays = FE2[values <= ONE_ION_PER_2E]
+    where = f"from {pays.min():.0e} M Fe2+" if pays.size else "nowhere on this axis"
+    print(f"{SINKS[name][0]}: one ion per NH4+ {where}")
+sink_table.round(1)
+
+# %%
+figure, ax = plt.subplots(figsize=(6.4, 4.2))
+SINK_LABEL_AT = {
+    "ammonium_oxidation_sulfur_fes_sink": (1e-4, (0, 4), "bottom"),
+    "ammonium_oxidation_sulfur_pyrite_sink": (1e-7, (0, 4), "bottom"),
+    "sulfammox_fes_sink": (1e-5, (0, 4), "bottom"),
+    "sulfammox_pyrite_sink": (1e-4, (0, 3), "bottom"),
+}
+for name, (label, colour, style) in SINKS.items():
+    ax.plot(FE2, sink_curves[name], color=colour, linestyle=style, linewidth=2.0)
+    x, offset, align = SINK_LABEL_AT[name]
+    ax.annotate(
+        label,
+        xy=(x, np.interp(np.log10(x), np.log10(FE2), sink_curves[name])),
+        xytext=offset,
+        textcoords="offset points",
+        va=align,
+        fontsize=8.5,
+        color=colour,
+    )
+ax.axhline(0.0, color="#999999", linewidth=0.8)
+ax.axhline(ONE_ION_PER_2E, color="#555555", linewidth=1.0, linestyle=":")
+ax.annotate(
+    "one ion per NH₄⁺",
+    xy=(FE2[0], ONE_ION_PER_2E),
+    xytext=(2, -3),
+    textcoords="offset points",
+    va="top",
+    fontsize=8.5,
+    color="#555555",
+)
+ax.set_xscale("log")
+ax.set_xlim(FE2[0], FE2[-1])
+ax.set_xlabel("Fe²⁺ (M)")
+ax.set_ylabel("ΔG (kJ per 2 e⁻)")
+ax.tick_params(which="both", direction="in", top=True, right=True)
+figure.tight_layout()
+figure.savefig(SLIDES / "16_ammonium_iron_sulfide_sinks.png", dpi=200, bbox_inches="tight")
+figure.savefig(SLIDES / "16_ammonium_iron_sulfide_sinks.svg", bbox_inches="tight")
+plt.show()
+
+
+# %% [markdown]
+# **Does a sink make it pay?** For S⁰, yes. At 10 µM Fe²⁺ and 0.1 mM
+# sulfide the water is already supersaturated with mackinawite (saturation
+# index +1.8), so trapping the sulfide as FeS adds exactly the free energy of
+# that precipitation, 9.6 kJ per 2 e⁻, taking S⁰ from −14.4 to −24. It pays
+# one ion per NH₄⁺ from about 0.1 µM Fe²⁺ upward. Water at FeS saturation
+# would gain nothing: the sink only helps to the extent the sulfide is out of
+# equilibrium with it. Pyrite is so insoluble that the S⁰ → FeS₂ route is
+# −64 to −96 kJ per 2 e⁻ across the whole axis, but pyrite does not
+# precipitate directly from solution at these temperatures (it forms through
+# FeS), so that line is an upper bound, not a pathway.
+#
+# For sulfate the sink barely matters: each 2 e⁻ moves only ¼ (FeS) or ⅐
+# (FeS₂) of a sulfur atom. Sulfammox with an FeS sink never pays one ion; with
+# a pyrite sink it reaches the line only at about 1 mM Fe²⁺.
+#
+# The two figures share colours: teal for S⁰, orange for sulfate. Solid lines
+# are FeS, dashed FeS₂, so the colour check above covers this figure too.
+#
+# ### Pyrite: the Thiel et al. (2019) checks
+#
+# Thiel et al. (2019) grew a methanogenic enrichment on pyrite formation,
+# FeS + H₂S → FeS₂ + H₂, and give its ΔG°′ as about −41 kJ, and −64 to −75 kJ
+# for FeS reacting with polysulfide. The table computes both with each FeS
+# phase. The reaction has no H⁺, so ΔG°′ = ΔG°.
+
+# %%
+G25 = {}
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")
+    for name in (
+        "Mackinawite",
+        "FeS(am)",
+        "Troilite",
+        "Pyrite",
+        "Marcasite",
+        "H2S(aq)",
+        "H2(g)",
+        "H2(aq)",
+        "HS-",
+        "Sulfur(s)",
+        "S4--",
+        "S5--",
+    ):
+        G25[name] = backend.delta_Gf(name, 25.0).magnitude
+rt_ln10_25 = 8.314462618e-3 * 298.15 * np.log(10)
+thiel = {}
+for fes in ("Mackinawite", "FeS(am)", "Troilite"):
+    thiel[fes] = {
+        "+ H₂S → FeS₂ + H₂(g)": G25["Pyrite"] + G25["H2(g)"] - G25[fes] - G25["H2S(aq)"],
+        "+ H₂S → FeS₂ + H₂(aq)": G25["Pyrite"] + G25["H2(aq)"] - G25[fes] - G25["H2S(aq)"],
+        "+ S⁰ → FeS₂": G25["Pyrite"] - G25[fes] - G25["Sulfur(s)"],
+        # FeS + Sn2- + H+ -> FeS2 + HS- + (n-2) S0, at pH 7
+        **{
+            f"+ S{n}²⁻ → FeS₂ + HS⁻ + {n - 2}S⁰ (pH 7)": (
+                G25["Pyrite"]
+                + G25["HS-"]
+                + (n - 2) * G25["Sulfur(s)"]
+                - G25[fes]
+                - G25[f"S{n}--"]
+                + 7 * rt_ln10_25
+            )
+            for n in (4, 5)
+        },
+    }
+print(f"marcasite - pyrite: {G25['Marcasite'] - G25['Pyrite']:+.2f} kJ/mol (NIST-JANAF)")
+pd.DataFrame(thiel).round(1)
+
+
+# %% [markdown]
+# **Against Thiel's −41 kJ**: the closest the library comes is −36 (FeS(am),
+# H₂ as gas), 5 kJ short; with mackinawite it is −33, and with dissolved H₂
+# about 18 kJ less negative again. The FeS phase moves the answer by 3 kJ and
+# the H₂ standard state by 18, so the comparison turns on which data Thiel
+# used, and the paper was not read here. **The polysulfide range**, −64 to
+# −75, is matched by FeS + S₄²⁻ or S₅²⁻ written to release HS⁻ at pH 7 (−74 to
+# −81); FeS + S⁰ gives −61 to −64. The polysulfides S₂²⁻ to S₅²⁻ are in pyGCC;
+# their protonated forms are not.
+#
+# ### Pyrite as donor and as acceptor
+#
+# At the same defaults, with Fe²⁺ at 10 µM and H₂ at 10⁻⁶ bar. Per 2 e⁻, and
+# per pyrite where pyrite is the substrate.
+
+# %%
+PYRITE = [
+    "pyrite_oxidation_nitrate_to_n2",
+    "pyrite_oxidation_nitrate_to_ammonium",
+    "pyrite_formation_h2s",
+    "pyrite_reductive_dissolution_h2",
+    "ammonium_oxidation_pyrite",
+]
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")
+    pyrite_rows = {}
+    for name in PYRITE:
+        value, reaction = per_2e(name, IRON)
+        entry = mt.metabolism(name)
+        pyrite_rows[entry.label] = {
+            "ΔG per 2 e⁻": value,
+            "ΔG per turnover": reaction.delta_G.magnitude / entry.turnovers(reaction),
+            "turnover": entry.turnover,
+        }
+pyrite_table = pd.DataFrame(pyrite_rows).T
+pyrite_table.round(1)
+
+
+# %% [markdown]
+# * **Nitrate oxidises pyrite with a great deal to spare**: about −1190 kJ per
+#   pyrite to N₂ (15 electrons, one from iron and seven from each sulfur), and
+#   −700 kJ to ammonium. Thermodynamics is not what limits it; pyrite's
+#   reactivity is.
+# * **Pyrite does not serve as an acceptor for ammonium**: FeS₂ → FeS + HS⁻
+#   with NH₄⁺ is +47 kJ per 2 e⁻. Nor does H₂ dissolve it reductively at
+#   these conditions (+51).
+# * **Pyrite formation from FeS and H₂S** is −41 kJ per FeS in situ (H₂ at
+#   10⁻⁶ bar), the same number as Thiel's standard-prime figure here only by
+#   coincidence.
+
+# %% [markdown]
 # The weakest pair is under deutan vision, the S⁰ line against the DMSO label.
 # The label is text in its own corner, not a line, so position carries it.
 #
@@ -1165,6 +1501,24 @@ for vision, matrix in [("normal", np.eye(3)), *MACHADO.items()]:
 #   degradation. *Microbiol. Mol. Biol. Rev.* 61, 262–280.
 # * Schulte, M. (2010) *Aquat. Geochem.* 16, 621–637: the DMS data, via
 #   OBIGT.
+# * Blanc, P. et al. (2012) Thermoddem: a geochemical database focused on low
+#   temperature water/rock interactions and waste materials. *Appl. Geochem.*
+#   27, 2107–2116. Mackinawite, FeS(am) and greigite, from the V1.10 file
+#   bundled with pyGCC.
+# * Thiel, J. et al. (2019) Pyrite formation from FeS and H₂S is mediated
+#   through microbial redox activity. *PNAS* 116, 6897–6902,
+#   doi:10.1073/pnas.1814412116. The −41 and −64 to −75 kJ checks, as given
+#   in the project brief; the paper was not read here.
+# * Grønvold, F. & Westrum, E. F. (1976) and NIST-JANAF tables Fe-027 and
+#   Fe-028: marcasite against pyrite.
+# * Kamyshny, A. (2009) Solubility of cyclooctasulfur in pure water and sea
+#   water at different temperatures. *Geochim. Cosmochim. Acta* 73, 6022–6028.
+#   The S₈(aq) values; read from the abstract, not the paper.
+# * Chase, M. W. (1998) NIST-JANAF Thermochemical Tables, 4th ed.,
+#   *J. Phys. Chem. Ref. Data Monograph* 9: COS(g), table C-094.
+# * Burkholder, J. B. et al. (2019) *Chemical Kinetics and Photochemical Data
+#   for Use in Atmospheric Studies*, Evaluation 19, JPL Publication 19-5: the
+#   COS Henry's law constant, via Sander's compilation (henrys-law.org).
 # * Wood, P. M. (1981) The redox potential for dimethyl sulphoxide reduction
 #   to dimethyl sulphide. *FEBS Lett.* 124, 11–14. The +0.160 V is the value
 #   as commonly cited; the paper itself was not read here.

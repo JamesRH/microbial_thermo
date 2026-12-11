@@ -217,6 +217,15 @@ class PygccBackend(ThermoBackend):
                 self._minerals = load_gwb_minerals(path)
             except OSError:
                 self._minerals = {}
+            # The iron sulfides that form first in sediments are in neither
+            # database; Thermoddem has them. Never overrides a GWB phase.
+            from .thermoddem import load_thermoddem_minerals
+
+            try:
+                for name, entry in load_thermoddem_minerals().items():
+                    self._minerals.setdefault(name, entry)
+            except (OSError, KeyError):
+                pass
         return self._minerals
 
     @property
@@ -254,7 +263,7 @@ class PygccBackend(ThermoBackend):
             return SpeciesRecord(
                 name=name,
                 backend_name=name,
-                source=f"{self.mineral_database_name} (log K route)",
+                source=self.minerals[name].source or f"{self.mineral_database_name} (log K route)",
             )
 
         if name in self.supplementary_species:
@@ -481,7 +490,10 @@ class PygccBackend(ThermoBackend):
 
         and a warning says so. That is an approximation (it sets the
         reaction entropy to zero), chosen over refusing because the
-        alternative a user reaches for is a 25 C number at 10 C.
+        alternative a user reaches for is a 25 C number at 10 C. Where the
+        enthalpy of the anchoring reaction is known (``anchor_dH_kJ_mol``),
+        the reaction free energy instead follows van 't Hoff,
+        :math:`\\Delta_r G(T) = \\Delta_r G(T_0)\\,T/T_0 + \\Delta_r H\\,(1 - T/T_0)`.
         """
         from ..supplemental import supplemental_species
 
@@ -492,24 +504,31 @@ class PygccBackend(ThermoBackend):
         if entry.anchor and entry.is_off_temperature(temperature_c):
             reference_t = entry.temperature_c
             reference_p = self._pressure_for(reference_t, None)
-            shift = sum(
-                coefficient
-                * (
-                    self._compute_gibbs_cal(anchor, temperature_c, pressure)
-                    - self._compute_gibbs_cal(anchor, reference_t, reference_p)
-                )
+            anchors_now = sum(
+                coefficient * self._compute_gibbs_cal(anchor, temperature_c, pressure)
                 for anchor, coefficient in entry.anchor
             )
+            anchors_then = sum(
+                coefficient * self._compute_gibbs_cal(anchor, reference_t, reference_p)
+                for anchor, coefficient in entry.anchor
+            )
+            reaction_then = entry.delta_Gf_kJ_mol * 1000.0 / 4.184 - anchors_then
             partners = " + ".join(anchor for anchor, _ in entry.anchor)
+            if entry.anchor_dH_kJ_mol is None:
+                reaction_now = reaction_then
+                how = f"holding the free energy of the reaction between them at its {reference_t:g} C value"
+            else:
+                ratio = (temperature_c + 273.15) / (reference_t + 273.15)
+                enthalpy = entry.anchor_dH_kJ_mol * 1000.0 / 4.184
+                reaction_now = reaction_then * ratio + enthalpy * (1.0 - ratio)
+                how = "with a constant enthalpy for the reaction between them (van 't Hoff)"
             warnings.warn(
                 f"{name} is tabulated at {reference_t:g} C only. At {temperature_c:g} C "
-                f"it is moved with {partners}, holding the free energy of the "
-                f"reaction between them at its {reference_t:g} C value. "
-                "Treat the result as indicative.",
+                f"it is moved with {partners}, {how}. Treat the result as indicative.",
                 UserWarning,
                 stacklevel=4,
             )
-            return entry.delta_Gf_kJ_mol * 1000.0 / 4.184 + shift
+            return anchors_now + reaction_now
         value_kj = entry.gibbs_kJ_mol(temperature_c, allow_extrapolation=self._allow_extrapolation)
         return value_kj * 1000.0 / 4.184  # kJ/mol -> cal/mol
 

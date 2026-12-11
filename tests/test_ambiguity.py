@@ -37,8 +37,11 @@ class TestPhaseAmbiguity(unittest.TestCase):
             # the carbon diagrams; graphite is the declared winner, being the
             # stable form and the one a bare "C" is meant to mean. "no" joined
             # with NO(aq) from OBIGT beside NO(g) from the GWB file; the
-            # dissolved form wins, as for every other gas.
-            ["c", "caco3", "ch4", "co2", "fes", "h2", "n2", "no", "o2"],
+            # dissolved form wins, as for every other gas. "co" and "cos" are
+            # the same story (dissolved wins); "fes2" is pyrite against
+            # marcasite (pyrite, the stable polymorph, wins); "s8" is solid
+            # sulfur against S8(aq) (the solid wins: it is what "S8" means).
+            ["c", "caco3", "ch4", "co", "co2", "cos", "fes", "fes2", "h2", "n2", "no", "o2", "s8"],
         )
 
     def test_a_bare_name_means_the_dissolved_form(self):

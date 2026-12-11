@@ -170,3 +170,99 @@ species:
       anchored to DMS + H2O, i.e. the DMSO/DMS standard potential is held at
       its 25 C value; an unknown reaction entropy of +-100 J/(mol K) would
       move it by +-1.5 kJ/mol (8 mV) at 10 C.
+
+  # Dissolved cyclooctasulfur: what a cell that must take sulfur up sees.
+  - backend: "S8(aq)"
+    formula: "S8"
+    display: "S_8(aq)"
+    phase: aq
+    smiles: "S1SSSSSSS1"
+    aliases: ["S8(aq)", "dissolved sulfur", "dissolved S8", "aqueous sulfur"]
+    delta_Gf_kJ_mol: 42.93
+    temperature_c: 25.0
+    anchor: {"Sulfur(s)": 8}
+    anchor_dH_kJ_mol: 47.4
+    verified: false
+    provenance: >-
+      UNVERIFIED: abstract values only. S8(s, alpha) -> S8(aq): dGr = 42.93
+      +- 0.73 and dHr = 47.4 +- 3.6 kJ per mol S8, from the solubility
+      measured at 4-80 C (6.1 nM at 4 C to 478 nM at 80 C in pure water;
+      sea water 61 +- 13 % of that). Kamyshny, A. (2009) Solubility of
+      cyclooctasulfur in pure water and sea water at different temperatures.
+      Geochim. Cosmochim. Acta 73, 6022-6028. The numbers were read from the
+      abstract as quoted by a search index; the paper (and so the exact
+      standard state) was not read. dGf(S, alpha) = 0, so dGf(S8,aq) = dGr.
+      Check: 42.93 kJ is a saturation of 30 nM at 25 C; with dHr it gives
+      7.1 nM at 4 C against the 6.1 nM measured, and 10.9 nM at 10 C. Boulegue
+      (1978) found 19 +- 6 nM at 25 C. Pure-water values: in sea water the
+      saturation activity is lower only if the activity coefficient is 1,
+      which it is taken to be here.
+
+  # Carbonyl sulfide. Gas from NIST-JANAF; the aqueous value from it by the
+  # Henry's law constant. C is +IV and S is -II, as in CO2 and H2S.
+  - backend: "COS(aq)"
+    formula: "COS"
+    display: "COS(aq)"
+    phase: aq
+    canonical: true
+    smiles: "O=C=S"
+    aliases: [COS, OCS, "carbonyl sulfide", "carbonyl sulphide", "COS(aq)"]
+    delta_Gf_kJ_mol: -155.903
+    delta_Hf_kJ_mol: -167.508
+    temperature_c: 25.0
+    anchor: {"CO2(aq)": 1, "H2S(aq)": 1, "H2O": -1}
+    anchor_dH_kJ_mol: -1.880
+    verified: false
+    provenance: >-
+      DERIVED AND UNVERIFIED. COS(g): dGf = -165.601, dHf = -138.407 kJ/mol
+      at 298.15 K and 1 bar (NIST-JANAF table C-094, Chase 1998). Henry's
+      law: Hcp = 2.0e-4 mol/(m3 Pa), d ln Hcp / d(1/T) = 3500 K (Burkholder
+      et al. 2019, JPL evaluation 19, as compiled by Sander, henrys-law.org;
+      the type-L literature reviews agree within 5 %). That is 0.020 mol/(L
+      bar), so dissolution costs -RT ln 0.020 = +9.698 kJ and releases
+      R x 3500 K = 29.101 kJ: dGf(aq) = -155.903, dHf(aq) = -167.508 kJ/mol.
+      Anchored to its hydrolysis products, COS + H2O -> CO2(aq) + H2S(aq),
+      whose enthalpy, +1.880 kJ, uses dHf(CO2,aq) = -98900 cal and
+      dHf(H2S,aq) = -9001 cal (speq23.dat) and dHf(H2O,l) = -285.83 kJ
+      (pyGCC's oxide table). Hydrolysis: dG = -20.81 kJ, log K = 3.65 at
+      25 C. The reliance on one Henry's law value is why this is unverified.
+
+  - backend: "COS(g)"
+    formula: "COS"
+    display: "COS(g)"
+    phase: g
+    smiles: "O=C=S"
+    aliases: ["COS(g)", "carbonyl sulfide gas"]
+    delta_Gf_kJ_mol: -165.601
+    delta_Hf_kJ_mol: -138.407
+    temperature_c: 25.0
+    anchor: {"COS(aq)": 1}
+    anchor_dH_kJ_mol: 29.101
+    verified: false
+    provenance: >-
+      NIST-JANAF table C-094 (Chase 1998), 298.15 K, 1 bar: dGf = -165.601,
+      dHf = -138.407 kJ/mol. Unverified only in the sense that it is typed by
+      hand; the source is primary. Away from 25 C it follows COS(aq) through
+      the dissolution enthalpy (+29.101 kJ, from Henry's law; see COS(aq)).
+
+  # Marcasite, the orthorhombic FeS2. In no bundled database.
+  - backend: "Marcasite"
+    formula: "FeS2"
+    display: "FeS_2(marc)"
+    phase: s
+    aliases: [marcasite, "FeS2(marc)"]
+    oxidation_states: {Fe: [2], S: [-1, -1]}
+    delta_Gf_kJ_mol: -156.317
+    temperature_c: 25.0
+    anchor: {"Pyrite": 1}
+    anchor_dH_kJ_mol: 4.184
+    verified: false
+    provenance: >-
+      Pyrite (speq23, -160.218 kJ/mol) plus the marcasite - pyrite difference
+      in NIST-JANAF (Chase 1998; both tables September 1977, 298.15 K, 1
+      bar): marcasite (Fe-027) dGf = -156.159, dHf = -167.360; pyrite
+      (Fe-028) dGf = -160.060, dHf = -171.544. So dG(pyrite -> marcasite) =
+      +3.901 and dH = +4.184 kJ/mol, after Gronvold & Westrum (1976):
+      marcasite is metastable. JANAF's own pyrite agrees with speq23's to
+      0.16 kJ. Unverified because the JANAF numbers were read by a
+      page-extraction tool, not checked against the printed table.

@@ -743,6 +743,31 @@ James's estimates: the gap is mostly 1 mM ammonium, (2/3) RT ln 1000 =
 10.8 kJ per 2 e-. One ion per NH4+ is -13.3 kJ per 2 e- (3 e- to N2). The
 rest of that project is README #41.
 
+**Most of #41 and all of #42 followed the same day.** Three things to know:
+
+- *`anchor_dH_kJ_mol`.* Where the enthalpy of the anchoring reaction was
+  measured (S8(s) -> S8(aq), Kamyshny 2009; COS dissolution, from Henry's
+  law's 3500 K), the anchor follows van 't Hoff instead of holding dG fixed.
+  The supplemental "dHf" alone is no use here: pyGCC's G is the apparent
+  (Benson-Helgeson) one, so a formation enthalpy cannot be Gibbs-Helmholtzed
+  onto it; a *reaction* enthalpy can. COS(aq)'s anchor has a negative
+  coefficient (CO2 + H2S - H2O); that works.
+- *Thermoddem is read for three phases only* (`backends/thermoddem.py`,
+  `PHASES`): mackinawite, FeS(am), greigite, merged into `backend.minerals`
+  without overriding GWB. It evaluates the `-analytic` fit on a fine grid
+  and reuses `MineralEntry`, which gained a `source` field. Pyrite rebuilt
+  this way is 0.75 kJ from speq23's: that is the route's error.
+- *Sources that could not be read*: Wiley/FEBS (Wood 1981) and the Israeli
+  CRIS pages (Kamyshny) sit behind Cloudflare bot checks, which must not be
+  bypassed; the arXiv review with the polysulfide pKa values is a >10 MB PDF
+  with no HTML. NIST-JANAF tables and henrys-law.org fetch fine. So HSn- is
+  still missing, and DMSO, S8(aq), COS and marcasite stay `verified: false`.
+
+`mt.species_table()` (`terms.py`) is the registry as a table; species.yaml
+and supplemental entries take `oxidation_states:` by hand where there is no
+SMILES (pyrite, thiosulfate, polysulfides, magnetite). The FeS sink's gain
+over the HS- route is exactly minus the FeS dissolution dG, which a test pins.
+
 ---
 
 ## Where this was left (10 December 2026)

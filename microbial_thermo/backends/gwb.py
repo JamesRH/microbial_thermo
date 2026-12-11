@@ -88,6 +88,8 @@ class MineralEntry:
     stoichiometry: tuple
     temperatures_c: np.ndarray
     log_k: np.ndarray
+    #: Where the log K came from, when not the GWB file (see :mod:`.thermoddem`).
+    source: str = ""
 
     @property
     def is_isothermal(self) -> bool:

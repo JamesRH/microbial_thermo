@@ -23,8 +23,14 @@ DEFAULTS = dict(
     temperature_c=10.0,
     pH=7.5,
     total_concentrations={"sulfate": 10e-3, "ammonia": 1e-3, "sulfide": 1e-4, "nitrite": 1e-6},
-    concentrations={"NO3-": 1e-6, "N2O(aq)": 1e-8, "dimethyl sulfide": 1e-9, "DMSO(aq)": 1e-9},
-    partial_pressures={"N2(g)": 0.78, "CO2(g)": 1e-3},
+    concentrations={
+        "NO3-": 1e-6,
+        "N2O(aq)": 1e-8,
+        "dimethyl sulfide": 1e-9,
+        "DMSO(aq)": 1e-9,
+        "S8(aq)": 1.1e-8,
+    },
+    partial_pressures={"N2(g)": 0.78, "CO2(g)": 1e-3, "COS(g)": 0.5e-9},
 )
 
 STANDARD_PRIME = mt.Conditions(temperature_c=25.0, pH=7.0)
@@ -171,7 +177,14 @@ class TestExpectedValues(unittest.TestCase):
         "ammonium_to_nitrite_sulfur": +90.0,
         "ammonium_to_nitrate_sulfate": +105.3,
         "ammonium_to_nitrate_sulfur": +94.2,
+        "ammonium_oxidation_sulfur_to_cos": -5.6,
+        "sulfammox_to_cos": -1.1,
+        "ammonium_oxidation_dissolved_sulfur": -14.4,
     }
+
+    def test_cos_variant_is_near_the_estimate(self):
+        # Estimated at -7 to -8 per 2 e-; within the 3 kJ allowed.
+        self.assertAlmostEqual(in_situ("ammonium_oxidation_sulfur_to_cos"), -7.5, delta=3.0)
 
     def test_pinned_in_situ(self):
         for name, value in self.PINNED_IN_SITU.items():
@@ -204,6 +217,99 @@ class TestExpectedValues(unittest.TestCase):
         one_ion_per_2e = -20.0 * 2.0 / 3.0
         self.assertLess(in_situ("ammonium_oxidation_sulfur"), one_ion_per_2e)
         self.assertGreater(in_situ("sulfammox"), one_ion_per_2e)
+
+
+R_KJ = 8.314462618e-3
+
+
+class TestDissolvedSulfurAndCos(unittest.TestCase):
+    """S8(aq) from Kamyshny (2009); COS from NIST-JANAF and Henry's law."""
+
+    def setUp(self):
+        self.backend = PygccBackend()  # fresh: warnings fire once per backend
+
+    def gibbs(self, name, t):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return self.backend.delta_Gf(name, t).magnitude
+
+    def test_sulfur_solubility_follows_van_t_hoff(self):
+        for t, expected_nm in ((25.0, 30.1), (10.0, 10.9), (4.0, 7.1)):
+            dissolution = self.gibbs("S8(aq)", t) - 8 * self.gibbs("Sulfur(s)", t)
+            saturation = math.exp(-dissolution / (R_KJ * (t + 273.15)))
+            self.assertAlmostEqual(saturation * 1e9, expected_nm, delta=0.1, msg=t)
+
+    def test_dissolved_sulfur_at_saturation_equals_the_solid(self):
+        dissolution = self.gibbs("S8(aq)", 10.0) - 8 * self.gibbs("Sulfur(s)", 10.0)
+        saturation = math.exp(-dissolution / (R_KJ * 283.15))
+        at_saturation = mt.Conditions(**DEFAULTS).replace(
+            concentrations={**DEFAULTS["concentrations"], "S8(aq)": saturation}
+        )
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            dissolved = mt.metabolism("ammonium_oxidation_dissolved_sulfur").build(at_saturation)
+            solid = mt.metabolism("ammonium_oxidation_sulfur").build(at_saturation)
+        self.assertAlmostEqual(
+            dissolved.delta_G.magnitude / float(dissolved.n_electrons),
+            solid.delta_G.magnitude / float(solid.n_electrons),
+            places=6,
+        )
+
+    def test_cos_henry_constant_and_its_temperature_dependence(self):
+        for t in (25.0, 10.0):
+            kelvin = t + 273.15
+            ratio = math.exp(
+                -(self.gibbs("COS(aq)", t) - self.gibbs("COS(g)", t)) / (R_KJ * kelvin)
+            )
+            expected = 0.020 * math.exp(3500.0 * (1.0 / kelvin - 1.0 / 298.15))
+            self.assertAlmostEqual(ratio / expected, 1.0, delta=1e-3, msg=t)
+
+    def test_cos_hydrolysis_at_25_c(self):
+        hydrolysis = (
+            self.gibbs("CO2(aq)", 25.0)
+            + self.gibbs("H2S(aq)", 25.0)
+            - self.gibbs("COS(aq)", 25.0)
+            - self.gibbs("H2O", 25.0)
+        )
+        self.assertAlmostEqual(hydrolysis, -20.81, delta=0.01)
+
+    def test_cos_route_differs_from_sulfide_route_by_hydrolysis(self):
+        from microbial_thermo.reaction import gibbs
+
+        conditions = mt.Conditions(**DEFAULTS)
+        registry = mt.default_registry()
+        hydrolysis = {
+            registry.resolve("COS(g)"): -1,
+            registry.resolve("H2O"): -1,
+            registry.resolve("CO2(g)"): 1,
+            registry.resolve("HS-"): 1,
+            registry.resolve("H+"): 1,
+        }
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            hydrolysis_g = gibbs(hydrolysis, conditions, mt.get_backend()).magnitude
+        self.assertAlmostEqual(
+            in_situ("ammonium_oxidation_sulfur"),
+            in_situ("ammonium_oxidation_sulfur_to_cos") + hydrolysis_g,
+            places=6,
+        )
+
+    def test_off_temperature_warning_names_van_t_hoff(self):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            self.backend.delta_Gf("COS(g)", 10.0)
+        text = " ".join(str(w.message) for w in caught)
+        self.assertIn("van 't Hoff", text)
+        self.assertIn("COS(aq)", text)
+
+    def test_names_and_states(self):
+        self.assertEqual(mt.resolve("carbonyl sulfide").backend, "COS(aq)")
+        self.assertEqual(mt.resolve("CO").backend, "CO(aq)")
+        self.assertEqual(mt.resolve("dissolved sulfur").backend, "S8(aq)")
+        self.assertEqual(mt.resolve("S8").backend, "Sulfur(s)")
+        states = mt.species_table()["oxidation states"]
+        self.assertEqual(states["COS(aq)"], "C +4; S -2")
+        self.assertEqual(states["S4--"], "S -1(x2), 0(x2)")
 
 
 if __name__ == "__main__":

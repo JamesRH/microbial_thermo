@@ -39,7 +39,11 @@ sidebar sets temperature, pH, concentrations and the activity model, so
 results can move off the standard state without leaving the browser.
 The reaction tool also builds any reaction in the curated catalogue, picked
 by group, and warns when a result carries a 25 °C-only value to another
-temperature.
+temperature. The sidebar has its own boxes for Fe²⁺ (for the iron-sulfide
+sinks) and dissolved S₈(aq) (solid S⁰ is always at unit activity). A fourth
+tab, **Species and terms**, lists every species the library knows: the names
+it accepts, per-atom oxidation states, the source of its formation energy,
+the temperatures it can be used at, and whether it is verified.
 
 ---
 
@@ -397,7 +401,10 @@ describes neither. Repeats collapse: butyrate reads `-3, -2(x2), +3`.
 `H2`, `O2`, `N2`, `CO2` and `CH4` are each claimed by a dissolved and a gaseous
 entry. The **dissolved** form wins, declared in `species.yaml` rather than
 falling out of file ordering, because that is the form a cell sees. It matters:
-H₂(aq) and H₂(g) are 91 mV apart at pH 7.
+H₂(aq) and H₂(g) are 91 mV apart at pH 7. `CO` and `COS` follow the same rule.
+Solids declare a winner too: `FeS2` is pyrite (not marcasite), `FeS` is
+troilite (ask for `mackinawite` by name), and `S8` is solid sulfur, not
+`S8(aq)`.
 
 ```python
 mt.resolve("H2")               # H2(aq)
@@ -586,6 +593,28 @@ also the one supplemental entry with an **anchor**: away from 25 °C it moves
 with DMS + H₂O, holding the DMSO/DMS standard potential at its 25 °C value,
 and warns, instead of being refused as hydroxylamine is. An unknown reaction
 entropy of ±100 J/(mol K) would move it by about ±1.5 kJ/mol at 10 °C.
+
+**Dissolved sulfur, COS and marcasite** are in no pyGCC database and not in
+OBIGT either; all are unverified, and each follows a partner species away
+from 25 °C through a *measured* enthalpy (`anchor_dH_kJ_mol`), so the
+partner reaction obeys van 't Hoff instead of being held fixed:
+
+| Species | 25 °C value, kJ/mol | From | Anchored to |
+|---|---|---|---|
+| `S8(aq)` | +42.93 | Kamyshny (2009) solubility, ΔH +47.4 (abstract only) | 8 S(s) |
+| `COS(g)` | −165.601 | NIST-JANAF C-094 | COS(aq), ΔH +29.10 |
+| `COS(aq)` | −155.903 | COS(g) and Henry's law, 0.020 mol L⁻¹ bar⁻¹, 3500 K (Burkholder et al. 2019) | CO₂(aq) + H₂S(aq) − H₂O |
+| `Marcasite` | −156.317 | pyrite + 3.901 (NIST-JANAF Fe-027 − Fe-028) | pyrite, ΔH +4.184 |
+
+S₈(aq) gives a saturation of 30 nM at 25 °C and 10.9 nM at 10 °C. The
+species table (`mt.species_table()`) shows all of this per species.
+
+**Mackinawite, FeS(am) and greigite** come from the Thermoddem database
+bundled with pyGCC (Blanc et al. 2012), read as log K with Thermoddem's
+analytic temperature function (`backends/thermoddem.py`) and converted with
+this library's basis species, the same route as the GWB minerals. Pyrite
+rebuilt that way lands 0.75 kJ/mol from pyGCC's own pyrite. The bare name
+`FeS` still means troilite; ask for `mackinawite` or `FeS(am)` by name.
 
 **`Biomass(aq)` is not a compound at all.** `<CH2O>` is a stand-in for cell
 carbon at oxidation state zero, and its value is this library's own glucose
@@ -1880,32 +1909,25 @@ now exist.
 - **#17 · Pressure beyond near-surface**, opening up the hydrothermal and deep
     subsurface range pyGCC is actually built for.
 - **#41 · The rest of the reverse N–S coupling (notebook 14's class
-    project).** Done on 10 December 2026: DMSO, sulfammox (to HS⁻ and S⁰),
-    NH₄⁺ + solid S⁰, NH₄⁺ + DMSO and NH₄⁺ past N₂, in the catalogue, the
-    notebook and the app. Left, all needing data from outside pyGCC's
-    direct-access databases:
-    - **Iron sulfides.** Mackinawite, FeS(am) and greigite are in the
-      Thermoddem file bundled with pyGCC (PHREEQC format, log K with a
-      temperature fit; this library reads only GWB). Marcasite is in no
-      bundled database. Then the FeS and FeS₂ sinks with Fe²⁺ activity as an
-      input, pyrite formation with the Thiel et al. (2019) checks
-      (FeS + H₂S → FeS₂ + H₂ ≈ −41 kJ; FeS + polysulfide ≈ −64 to −75),
-      nitrate-dependent pyrite oxidation, reductive pyrite dissolution, and
-      NH₄⁺ → N₂ with FeS₂ as the acceptor.
-    - **Dissolved and other sulfur.** S₈(aq) from its solubility (about
-      19 nM at 25 °C, Kamyshny 2009) for the solid-versus-dissolved
-      comparison; HSₙ⁻ from the speq23 Sₙ²⁻ and literature pKa values;
-      COS (aq and gas), its couples with CO and CO₂, and COS hydrolysis.
-      None of these is in pyGCC or OBIGT. No cited value for biogenic or
-      colloidal S⁰ was looked for yet.
-    - **Figures and app.** Mineral and dissolved-S⁰ lines on notebook 14's
-      ΔG-against-sulfide figure, Frost overlays for C- and Fe-bearing
-      species, and Fe²⁺ and solid/dissolved S⁰ inputs in the app.
-- **#42 · A "Species and terms" table in the app**, generated from the
-    registry: name, formula, aliases, phase, per-atom oxidation states,
-    source, temperature range, verified or not. Also: put DMSO/DMS on the
-    redox tower (it changes notebook 02's figure), and read Wood (1981)
-    itself to confirm the +0.160 V and its standard state for DMS.
+    project).** Done on 10 December 2026: DMSO, S₈(aq), COS, CO, the
+    polysulfides S₂²⁻–S₅²⁻, mackinawite, FeS(am), greigite and marcasite;
+    sulfammox, S⁰, S₈(aq), DMSO and COS-producing ammonium oxidation, the
+    FeS and FeS₂ sinks against Fe²⁺, pyrite formation with the Thiel et al.
+    (2019) checks, nitrate-dependent pyrite oxidation, reductive pyrite
+    dissolution and FeS₂ as an acceptor; the species table and the Fe²⁺ and
+    S₈(aq) inputs in the app; DMSO/DMS on the redox tower. Left:
+    - **HSₙ⁻.** pyGCC has Sₙ²⁻ but not the protonated forms; the acid
+      constants (Schwarzenbach & Fischer 1960, and later work by Kamyshny)
+      were not reachable. No value for biogenic or colloidal S⁰ was sought.
+    - **Frost overlays** for the C- and Fe-bearing sulfur species, drawn so
+      they do not change the sulfur hull.
+    - **Reading the sources** that were seen only second-hand: Wood (1981)
+      for DMSO (+0.160 V, and its standard state for DMS), Kamyshny (2009)
+      beyond the abstract, Thiel et al. (2019) to see why its −41 kJ is
+      5–8 kJ more negative than this library's, and the JANAF tables
+      against their printed text. Each can then become `verified: true`.
+- **#42 · A "Species and terms" table in the app.** Done on 10 December
+    2026: `mt.species_table()` and the app's fourth tab.
 - **#39 · Global element pools and fluxes as Sankey diagrams** — *parked*
     (1 November 2026). This needs a sourced dataset of pools and fluxes, with
     a citation for every number, and this library has none. Thermodynamic

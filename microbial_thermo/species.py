@@ -45,6 +45,10 @@ class Species:
     #: claimed by another phase -- a bare "H2" being the case that matters.
     #: Without it, which entry wins would depend on file ordering.
     canonical: bool = False
+    #: Per-atom oxidation states declared by hand, ``(("Fe", (2,)), ("S",
+    #: (-1, -1)))``, for species with no SMILES -- minerals above all, where
+    #: pyrite's S(-I) cannot be read from the formula.
+    oxidation_states: tuple = ()
 
     @property
     def parsed(self) -> ParsedFormula:
@@ -205,6 +209,7 @@ def default_registry() -> SpeciesRegistry:
             smiles=item.get("smiles"),
             aliases=tuple(str(a) for a in item.get("aliases", [])),
             canonical=bool(item.get("canonical", False)),
+            oxidation_states=_declared_states(item.get("oxidation_states")),
         )
         for item in document["species"]
     ]
@@ -220,10 +225,21 @@ def default_registry() -> SpeciesRegistry:
             phase=entry.phase,
             smiles=entry.smiles,
             aliases=entry.aliases,
+            oxidation_states=entry.oxidation_states,
+            canonical=entry.canonical,
         )
         for entry in supplemental_species().values()
     )
     return SpeciesRegistry(entries)
+
+
+def _declared_states(mapping) -> tuple:
+    """``{"Fe": [2], "S": [-1, -1]}`` -> a hashable, checked tuple."""
+    if not mapping:
+        return ()
+    return tuple(
+        (str(element), tuple(int(v) for v in values)) for element, values in mapping.items()
+    )
 
 
 def resolve(name, phase: str | None = None) -> Species:

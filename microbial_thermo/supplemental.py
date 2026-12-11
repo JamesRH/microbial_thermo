@@ -58,6 +58,16 @@ class SupplementalSpecies:
     #: of being refused. DMSO is anchored to DMS + H2O, which holds the
     #: DMSO/DMS standard potential fixed. Every such use warns.
     anchor: tuple = ()
+    #: Enthalpy of forming this species from its anchors, kJ/mol, when it is
+    #: known (S8(s) -> S8(aq) was measured; COS dissolution comes from the
+    #: temperature dependence of its Henry's law constant). Given, the
+    #: anchoring reaction follows van 't Hoff instead of being held fixed.
+    anchor_dH_kJ_mol: float | None = None
+    #: Per-atom oxidation states, as in species.yaml, for entries with no SMILES.
+    oxidation_states: tuple = ()
+    #: Declared winner of a name it shares with another species (species.yaml's
+    #: ``canonical``): COS(aq) over COS(g), as for every dissolved gas.
+    canonical: bool = False
 
     def is_off_temperature(self, temperature_c: float) -> bool:
         """True when ``temperature_c`` is away from the tabulated temperature."""
@@ -145,6 +155,14 @@ def supplemental_species() -> dict:
             verified=bool(item.get("verified", False)),
             provenance=item.get("provenance", ""),
             anchor=tuple((str(k), float(v)) for k, v in (item.get("anchor") or {}).items()),
+            anchor_dH_kJ_mol=(
+                float(item["anchor_dH_kJ_mol"]) if "anchor_dH_kJ_mol" in item else None
+            ),
+            oxidation_states=tuple(
+                (str(k), tuple(int(v) for v in values))
+                for k, values in (item.get("oxidation_states") or {}).items()
+            ),
+            canonical=bool(item.get("canonical", False)),
         )
         entries[entry.backend] = entry
     return entries

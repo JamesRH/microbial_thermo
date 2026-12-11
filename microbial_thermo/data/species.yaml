@@ -13,6 +13,9 @@
 #   aliases  - anything a user might reasonably type
 #   phase    - aq | g | s | l
 #   smiles   - optional, enables per-atom oxidation states
+#   oxidation_states - optional, per-atom states declared by hand where there
+#              is no SMILES: {Fe: [2], S: [-1, -1]} for pyrite. Shown in the
+#              species table; the balancer still uses formula rules.
 #   canonical- declares this entry the intended answer for a name another
 #              phase also claims. A bare "H2", "O2", "N2", "CO2" or "CH4"
 #              resolves to the DISSOLVED form, since that is the one a cell
@@ -34,18 +37,24 @@ species:
   # --- sulfur ---
   - {backend: "SO4--",    formula: "SO4-2",   display: "SO_4^{2-}",   phase: aq, aliases: [sulfate, "SO4-2", "SO42-"]}
   - {backend: "SO3--",    formula: "SO3-2",   display: "SO_3^{2-}",   phase: aq, aliases: [sulfite, "SO3-2"]}
-  - {backend: "S2O3--",   formula: "S2O3-2",  display: "S_2O_3^{2-}", phase: aq, aliases: [thiosulfate, "S2O3-2"]}
+  - {backend: "S2O3--",   formula: "S2O3-2",  display: "S_2O_3^{2-}", phase: aq, aliases: [thiosulfate, "S2O3-2"], oxidation_states: {S: [-1, 5]}}
   # Acid forms of sulfite and thiosulfate, for pH sliders that reach pH 0:
   # SO2(aq) takes over from HSO3- below pKa 1.86, HS2O3- from S2O3-2 below
   # 1.69 and H2S2O3 below 0.59 (all speq23), so a pH slider reaching 0 draws
   # the form that is actually there.
   - {backend: "SO2(aq)",    formula: "SO2",     display: "SO_2(aq)",    phase: aq, aliases: ["sulfurous acid", "sulfur dioxide", SO2]}
-  - {backend: "HS2O3-",     formula: "HS2O3-",  display: "HS_2O_3^-",   phase: aq, aliases: [bithiosulfate]}
-  - {backend: "H2S2O3(aq)", formula: "H2S2O3",  display: "H_2S_2O_3",   phase: aq, aliases: ["thiosulfuric acid"]}
-  - {backend: "S4O6--",   formula: "S4O6-2",  display: "S_4O_6^{2-}", phase: aq, aliases: [tetrathionate, "S4O6-2"]}
+  - {backend: "HS2O3-",     formula: "HS2O3-",  display: "HS_2O_3^-",   phase: aq, aliases: [bithiosulfate], oxidation_states: {S: [-1, 5]}}
+  - {backend: "H2S2O3(aq)", formula: "H2S2O3",  display: "H_2S_2O_3",   phase: aq, aliases: ["thiosulfuric acid"], oxidation_states: {S: [-1, 5]}}
+  - {backend: "S4O6--",   formula: "S4O6-2",  display: "S_4O_6^{2-}", phase: aq, aliases: [tetrathionate, "S4O6-2"], oxidation_states: {S: [0, 0, 5, 5]}}
   - {backend: "HS-",      formula: "HS-",     display: "HS^-",        phase: aq, aliases: [bisulfide, hydrosulfide]}
   - {backend: "H2S(aq)",  formula: "H2S",     display: "H_2S(aq)",    phase: aq, aliases: [H2S, "hydrogen sulfide"]}
   - {backend: "S--",      formula: "S-2",     display: "S^{2-}",      phase: aq, aliases: [sulfide ion, "S-2"]}
+  # Polysulfides (speq23). Terminal S is -I, inner S 0. Their protonated
+  # forms HSn- are in no bundled database (README Future work).
+  - {backend: "S2--",     formula: "S2-2",    display: "S_2^{2-}",    phase: aq, aliases: [disulfide, "S2-2"], oxidation_states: {S: [-1, -1]}}
+  - {backend: "S3--",     formula: "S3-2",    display: "S_3^{2-}",    phase: aq, aliases: [trisulfide, "S3-2"], oxidation_states: {S: [-1, 0, -1]}}
+  - {backend: "S4--",     formula: "S4-2",    display: "S_4^{2-}",    phase: aq, aliases: [tetrasulfide, "S4-2"], oxidation_states: {S: [-1, 0, 0, -1]}}
+  - {backend: "S5--",     formula: "S5-2",    display: "S_5^{2-}",    phase: aq, aliases: [pentasulfide, "S5-2"], oxidation_states: {S: [-1, 0, 0, 0, -1]}}
   - {backend: "Sulfur(s)", formula: "S",      display: "S^0",         phase: s,  canonical: true, aliases: [sulfur, "S(0)", S8, "S8(s)", "elemental sulfur", "alpha-S8", "rhombic sulfur", "cyclooctasulfur", "S0"]}
 
   # --- nitrogen ---
@@ -69,6 +78,8 @@ species:
   # --- carbon, inorganic ---
   - {backend: "CO2(aq)",     formula: "CO2",  display: "CO_2(aq)", phase: aq, canonical: true, aliases: [CO2, "carbon dioxide"]}
   - {backend: "CO2(g)",      formula: "CO2",  display: "CO_2(g)",  phase: g,  aliases: ["CO2(g)"]}
+  - {backend: "CO(aq)",      formula: "CO",   display: "CO(aq)",   phase: aq, canonical: true, aliases: [CO, "carbon monoxide"]}
+  - {backend: "CO(g)",       formula: "CO",   display: "CO(g)",    phase: g,  aliases: ["CO(g)"]}
   - {backend: "HCO3-",       formula: "HCO3-", display: "HCO_3^-", phase: aq, aliases: [bicarbonate]}
   - {backend: "CO3--",       formula: "CO3-2", display: "CO_3^{2-}", phase: aq, aliases: [carbonate, "CO3-2"]}
   - {backend: "Methane(aq)", formula: "CH4",  display: "CH_4(aq)", phase: aq, canonical: true, aliases: [CH4, methane, "CH4(aq)"]}
@@ -120,19 +131,18 @@ species:
   # Iron minerals
   - {backend: "Goethite",      formula: "FeOOH",   display: "FeOOH", phase: s, aliases: [goethite]}
   - {backend: "Hematite",      formula: "Fe2O3",   display: "Fe_2O_3", phase: s, aliases: [hematite]}
-  - {backend: "Magnetite",     formula: "Fe3O4",   display: "Fe_3O_4", phase: s, aliases: [magnetite]}
-  - {backend: "Siderite",      formula: "FeCO3",   display: "FeCO_3",  phase: s, aliases: [siderite]}
-  - {backend: "Pyrite",        formula: "FeS2",    display: "FeS_2",   phase: s, aliases: [pyrite]}
+  - {backend: "Magnetite",     formula: "Fe3O4",   display: "Fe_3O_4", phase: s, aliases: [magnetite], oxidation_states: {Fe: [2, 3, 3]}}
+  - {backend: "Siderite",      formula: "FeCO3",   display: "FeCO_3",  phase: s, aliases: [siderite], oxidation_states: {Fe: [2], C: [4]}}
+  - {backend: "Pyrite",        formula: "FeS2",    display: "FeS_2",   phase: s, canonical: true, aliases: [pyrite], oxidation_states: {Fe: [2], S: [-1, -1]}}
   - {backend: "Fe(OH)3",       formula: "FeH3O3",  display: "Fe(OH)_3", phase: s, aliases: ["Fe(OH)3", ferrihydrite, "HFO"]}
 
   # Manganese minerals
   - {backend: "Pyrolusite",    formula: "MnO2",     display: "MnO_2",   phase: s, aliases: [pyrolusite, MnO2, "Mn(IV)"]}
   - {backend: "Manganite",     formula: "MnOOH",    display: "MnOOH",   phase: s, aliases: [manganite]}
-  - {backend: "Hausmannite",   formula: "Mn3O4",    display: "Mn_3O_4", phase: s, aliases: [hausmannite]}
+  - {backend: "Hausmannite",   formula: "Mn3O4",    display: "Mn_3O_4", phase: s, aliases: [hausmannite], oxidation_states: {Mn: [2, 3, 3]}}
   - {backend: "Bixbyite",      formula: "Mn2O3",    display: "Mn_2O_3", phase: s, aliases: [bixbyite]}
   - {backend: "Birnessite",    formula: "Mn8H10O19", display: "Mn_8O_{14}\\cdot 5H_2O", phase: s, aliases: [birnessite]}
-  - {backend: "Rhodochrosite", formula: "MnCO3",    display: "MnCO_3",  phase: s, aliases: [rhodochrosite]}
-
+  - {backend: "Rhodochrosite", formula: "MnCO3",    display: "MnCO_3",  phase: s, aliases: [rhodochrosite], oxidation_states: {Mn: [2], C: [4]}}
   # --- conjugate acids and bases needed by the speciation layer ---
   # These complete the acid-base families in acid_base.yaml. Without both
   # members present, a family cannot be used.
@@ -170,8 +180,7 @@ species:
   - {backend: "VO4---",    formula: "VO4-3", display: "VO_4^{3-}",  phase: aq, aliases: ["VO4-3", vanadate, orthovanadate]}
   - {backend: "V2O4",      formula: "V2O4",  display: "VO_2",       phase: s,  aliases: ["VO2", "vanadium dioxide", "vanadium(IV) oxide"]}
   - {backend: "V3O5",      formula: "V3O5",  display: "V_3O_5",     phase: s,  aliases: ["V3O5"]}
-  - {backend: "VOSO4(aq)", formula: "VOSO4", display: "VOSO_4(aq)", phase: aq, aliases: ["VOSO4", "vanadyl sulfate", "vanadyl sulphate"]}
-
+  - {backend: "VOSO4(aq)", formula: "VOSO4", display: "VOSO_4(aq)", phase: aq, aliases: ["VOSO4", "vanadyl sulfate", "vanadyl sulphate"], oxidation_states: {V: [4], S: [6]}}
   # --- arsenic ---
   #
   # The two states that matter biologically. Arsenate is a respiratory electron
@@ -230,9 +239,13 @@ species:
   # and has to be declared. Troilite wins it: troilite IS stoichiometric FeS,
   # while pyrrhotite is properly Fe(1-x)S and is only written FeS by the
   # database's convention. Ask for pyrrhotite by name.
-  - {backend: "Troilite",    formula: "FeS",            display: "FeS",                   phase: s, canonical: true, aliases: [troilite]}
-  - {backend: "Pyrrhotite",  formula: "FeS",            display: "FeS",                   phase: s, aliases: [pyrrhotite]}
-
+  - {backend: "Troilite",    formula: "FeS",            display: "FeS",                   phase: s, canonical: true, aliases: [troilite], oxidation_states: {Fe: [2], S: [-2]}}
+  - {backend: "Pyrrhotite",  formula: "FeS",            display: "FeS",                   phase: s, aliases: [pyrrhotite], oxidation_states: {Fe: [2], S: [-2]}}
+  # Sediment iron sulfides, from Thermoddem (see backends/thermoddem.py).
+  # "FeS" stays with troilite, the stoichiometric phase; name the sediment one.
+  - {backend: "Mackinawite", formula: "FeS",            display: "FeS(mack)",             phase: s, aliases: [mackinawite, "FeS(mack)"], oxidation_states: {Fe: [2], S: [-2]}}
+  - {backend: "FeS(am)",     formula: "FeS",            display: "FeS(am)",               phase: s, aliases: ["amorphous FeS", "FeS(am)", "amorphous iron sulfide"], oxidation_states: {Fe: [2], S: [-2]}}
+  - {backend: "Greigite",    formula: "Fe3S4",          display: "Fe_3S_4",               phase: s, aliases: [greigite, Fe3S4], oxidation_states: {Fe: [2, 3, 3], S: [-2, -2, -2, -2]}}
   # Carbonates -- the carbonate system's solid end
   # Calcite and aragonite are the same formula, so the bare one is declared:
   # calcite is the polymorph stable at Earth-surface conditions, aragonite the
@@ -247,25 +260,22 @@ species:
   - {backend: "Gypsum",      formula: "CaSO4H4O2",      display: "CaSO_4\\cdot 2H_2O",    phase: s, aliases: [gypsum]}
   - {backend: "Anhydrite",   formula: "CaSO4",          display: "CaSO_4",                phase: s, aliases: [anhydrite]}
   - {backend: "Barite",      formula: "BaSO4",          display: "BaSO_4",                phase: s, aliases: [barite, barytes]}
-  - {backend: "Jarosite",    formula: "KFe3(SO4)2(OH)6", display: "KFe_3(SO_4)_2(OH)_6",  phase: s, aliases: [jarosite]}
-
+  - {backend: "Jarosite",    formula: "KFe3(SO4)2(OH)6", display: "KFe_3(SO_4)_2(OH)_6",  phase: s, aliases: [jarosite], oxidation_states: {K: [1], Fe: [3, 3, 3], S: [6, 6]}}
   # Arsenic minerals
-  - {backend: "Scorodite",   formula: "FeAsH4O6",       display: "FeAsO_4\\cdot 2H_2O",   phase: s, aliases: [scorodite, "ferric arsenate"]}
-  - {backend: "Orpiment",    formula: "As2S3",          display: "As_2S_3",               phase: s, aliases: [orpiment]}
+  - {backend: "Scorodite",   formula: "FeAsH4O6",       display: "FeAsO_4\\cdot 2H_2O",   phase: s, aliases: [scorodite, "ferric arsenate"], oxidation_states: {Fe: [3], As: [5]}}
+  - {backend: "Orpiment",    formula: "As2S3",          display: "As_2S_3",               phase: s, aliases: [orpiment], oxidation_states: {As: [3, 3], S: [-2, -2, -2]}}
   - {backend: "Claudetite",  formula: "As2O3",          display: "As_2O_3",               phase: s, aliases: [claudetite, "arsenic trioxide"]}
 
   # Other metal sulfides -- the sinks trace metals end up in
-  - {backend: "Sphalerite",  formula: "ZnS",            display: "ZnS",                   phase: s, aliases: [sphalerite]}
-  - {backend: "Galena",      formula: "PbS",            display: "PbS",                   phase: s, aliases: [galena]}
-  - {backend: "Chalcopyrite", formula: "CuFeS2",        display: "CuFeS_2",               phase: s, aliases: [chalcopyrite]}
+  - {backend: "Sphalerite",  formula: "ZnS",            display: "ZnS",                   phase: s, aliases: [sphalerite], oxidation_states: {Zn: [2], S: [-2]}}
+  - {backend: "Galena",      formula: "PbS",            display: "PbS",                   phase: s, aliases: [galena], oxidation_states: {Pb: [2], S: [-2]}}
+  - {backend: "Chalcopyrite", formula: "CuFeS2",        display: "CuFeS_2",               phase: s, aliases: [chalcopyrite], oxidation_states: {Cu: [1], Fe: [3], S: [-2, -2]}}
   - {backend: "Covellite",   formula: "CuS",            display: "CuS",                   phase: s, aliases: [covellite]}
-  - {backend: "Millerite",   formula: "NiS",            display: "NiS",                   phase: s, aliases: [millerite]}
-  - {backend: "Cinnabar",    formula: "HgS",            display: "HgS",                   phase: s, aliases: [cinnabar]}
-
+  - {backend: "Millerite",   formula: "NiS",            display: "NiS",                   phase: s, aliases: [millerite], oxidation_states: {Ni: [2], S: [-2]}}
+  - {backend: "Cinnabar",    formula: "HgS",            display: "HgS",                   phase: s, aliases: [cinnabar], oxidation_states: {Hg: [2], S: [-2]}}
   # Phosphate
   - {backend: "Hydroxyapatite", formula: "Ca5(OH)(PO4)3", display: "Ca_5(OH)(PO_4)_3",    phase: s, aliases: [hydroxyapatite, apatite]}
-  - {backend: "Vivianite",   formula: "Fe3(PO4)2H16O8", display: "Fe_3(PO_4)_2\\cdot 8H_2O", phase: s, aliases: [vivianite]}
-
+  - {backend: "Vivianite",   formula: "Fe3(PO4)2H16O8", display: "Fe_3(PO_4)_2\\cdot 8H_2O", phase: s, aliases: [vivianite], oxidation_states: {Fe: [2, 2, 2], P: [5, 5]}}
   # --- elemental forms ---
   #
   # Needed for Frost and Latimer diagrams, where the element is the origin by

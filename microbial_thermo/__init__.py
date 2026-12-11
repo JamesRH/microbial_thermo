@@ -45,6 +45,7 @@ from .speciation import (
     speciation_table,
 )
 from .species import Species, default_registry, resolve
+from .terms import species_table
 from .units import Quantity, ureg
 
 __version__ = "0.1.0"
@@ -136,6 +137,7 @@ __all__ = [
     "get_backend",
     "reset_backend",
     "resolve",
+    "species_table",
     "versions",
     "mean_oxidation_state",
     "nosc",

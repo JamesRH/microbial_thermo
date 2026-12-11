@@ -810,3 +810,131 @@ metabolisms:
     donor: ["NH4+", "NO3-"]
     acceptor: ["HS-", "Sulfur(s)"]
     turnover: "NH4+"
+
+  # COS as the sulfur product: the reduced sulfur leaves as carbonyl sulfide
+  # instead of sulfide, so CO2 joins the acceptor side. Written with the
+  # gases, since COS and CO2 are given as partial pressures.
+  - name: ammonium_oxidation_sulfur_to_cos
+    label: Ammonium oxidation with elemental sulfur, COS as the product
+    group: ammonium oxidation, sulfur acceptors
+    donor: ["NH4+", "N2(g)"]
+    acceptor: ["COS(g)", [["Sulfur(s)", 1], ["CO2(g)", 1]]]
+    key_element: S
+    turnover: "NH4+"
+    note: >-
+      2 NH4+ + 3 S0 + 3 CO2 -> N2 + 3 COS + 3 H2O + 2 H+. COS is derived and
+      unverified (NIST-JANAF gas; aqueous by Henry's law).
+
+  - name: sulfammox_to_cos
+    label: Ammonium oxidation with sulfate, COS as the product
+    group: ammonium oxidation, sulfur acceptors
+    donor: ["NH4+", "N2(g)"]
+    acceptor: ["COS(g)", [["SO4-2", 1], ["CO2(g)", 1]]]
+    key_element: S
+    turnover: "NH4+"
+
+  - name: ammonium_oxidation_dissolved_sulfur
+    label: Ammonium oxidation with dissolved S8(aq)
+    group: ammonium oxidation, sulfur acceptors
+    donor: ["NH4+", "N2(g)"]
+    acceptor: ["HS-", "S8(aq)"]
+    turnover: "NH4+"
+    note: >-
+      The case where the cell must take sulfur up. S8(aq) is unverified
+      (Kamyshny 2009). At saturation it gives the same free energy as the
+      solid, by definition; below saturation it is less favourable.
+
+  # --- Iron sulfide sinks: the sulfide made by the acceptor is taken up by
+  # Fe2+ as mackinawite or pyrite, so its activity no longer appears; Fe2+'s
+  # does. Fe2+ is an input (the notebook uses 10 uM and scans it).
+  - name: ammonium_oxidation_sulfur_fes_sink
+    label: Ammonium oxidation with S0, sulfide trapped as FeS (mackinawite)
+    group: ammonium oxidation, iron sulfide sinks
+    donor: ["NH4+", "N2(g)"]
+    acceptor: ["Mackinawite", [["Sulfur(s)", 1], ["Fe++", 1]]]
+    key_element: S
+    turnover: "NH4+"
+    note: >-
+      2 NH4+ + 3 S0 + 3 Fe2+ -> N2 + 3 FeS + 8 H+. Mackinawite from
+      Thermoddem. Gains over the sulfide route exactly the free energy of
+      FeS precipitation, which is zero if the water is already at FeS
+      saturation.
+
+  - name: ammonium_oxidation_sulfur_pyrite_sink
+    label: Ammonium oxidation with S0, sulfur trapped as pyrite
+    group: ammonium oxidation, iron sulfide sinks
+    donor: ["NH4+", "N2(g)"]
+    acceptor: ["Pyrite", [["Sulfur(s)", 2], ["Fe++", 1]]]
+    key_element: S
+    turnover: "NH4+"
+    note: >-
+      2 NH4+ + 6 S0 + 3 Fe2+ -> N2 + 3 FeS2 + 8 H+. Each S0 takes one
+      electron (to pyrite's S(-I)), not two.
+
+  - name: sulfammox_fes_sink
+    label: Sulfammox, sulfide trapped as FeS (mackinawite)
+    group: ammonium oxidation, iron sulfide sinks
+    donor: ["NH4+", "N2(g)"]
+    acceptor: ["Mackinawite", [["SO4-2", 1], ["Fe++", 1]]]
+    key_element: S
+    turnover: "NH4+"
+
+  - name: sulfammox_pyrite_sink
+    label: Sulfammox, sulfur trapped as pyrite
+    group: ammonium oxidation, iron sulfide sinks
+    donor: ["NH4+", "N2(g)"]
+    acceptor: ["Pyrite", [["SO4-2", 2], ["Fe++", 1]]]
+    key_element: S
+    turnover: "NH4+"
+
+  - name: ammonium_oxidation_pyrite
+    label: Ammonium oxidation with pyrite as the acceptor (FeS2 -> FeS + HS-)
+    group: ammonium oxidation, iron sulfide sinks
+    donor: ["NH4+", "N2(g)"]
+    acceptor: [[["Mackinawite", 1], ["HS-", 1]], "Pyrite"]
+    key_element: S
+    turnover: "NH4+"
+
+  # --- Pyrite formation and oxidation.
+  - name: pyrite_formation_h2s
+    label: Pyrite formation from FeS and H2S, releasing H2
+    group: pyrite formation and oxidation
+    donor: [[["Mackinawite", 1], ["H2S(aq)", 1]], "Pyrite"]
+    acceptor: ["H2(g)", "H+"]
+    key_element: S
+    turnover: "Mackinawite"
+    organisms: "methanogenic enrichment of Thiel et al. (2019), the H2 consumed by methanogens"
+    note: >-
+      FeS + H2S -> FeS2 + H2. Thiel et al. (2019, PNAS) give -41 kJ at
+      standard prime; the library gives about -33 with mackinawite and H2 gas
+      (-36 with FeS(am)); with H2(aq) it is about 18 kJ less negative.
+
+  - name: pyrite_oxidation_nitrate_to_n2
+    label: Nitrate-dependent pyrite oxidation, to N2
+    group: pyrite formation and oxidation
+    donor: ["Pyrite", [["Fe(OH)3", 1], ["SO4-2", 2]]]
+    acceptor: ["N2(g)", "NO3-"]
+    key_element: S
+    turnover: "Pyrite"
+    note: >-
+      FeS2 + 3 NO3- + 2 H2O -> Fe(OH)3 + 2 SO4-2 + 1.5 N2 + H+. Fifteen
+      electrons per pyrite: one from iron, seven from each sulfur.
+
+  - name: pyrite_oxidation_nitrate_to_ammonium
+    label: Nitrate-dependent pyrite oxidation, to ammonium (DNRA)
+    group: pyrite formation and oxidation
+    donor: ["Pyrite", [["Fe(OH)3", 1], ["SO4-2", 2]]]
+    acceptor: ["NH4+", "NO3-"]
+    key_element: S
+    turnover: "Pyrite"
+
+  - name: pyrite_reductive_dissolution_h2
+    label: Reductive pyrite dissolution with H2
+    group: pyrite formation and oxidation
+    donor: ["H2(g)", "H+"]
+    acceptor: [[["Fe++", 1], ["HS-", 2]], "Pyrite"]
+    key_element: S
+    turnover: "Pyrite"
+    note: >-
+      FeS2 + H2 -> Fe2+ + 2 HS-. Endergonic unless Fe2+ and sulfide are
+      both scarce.

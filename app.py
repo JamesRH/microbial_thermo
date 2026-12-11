@@ -121,6 +121,11 @@ def lookup_catalogued(name: str, key: tuple):
     return mt.metabolism(name).build(conditions_from_key(key))
 
 
+@st.cache_data(show_spinner=False)
+def lookup_species_table() -> pd.DataFrame:
+    return mt.species_table(backend())
+
+
 # --- small helpers -----------------------------------------------------------
 
 
@@ -267,6 +272,28 @@ def render_conditions_sidebar() -> mt.Conditions:
         use_container_width=True,
     )
     concentrations = _rows_to_dict(conc_rows, "species", "molality")
+
+    # The two inputs the iron-sulfide sinks and the dissolved-sulfur reaction
+    # need, given their own boxes. Zero means "not set"; a row in the table
+    # above wins.
+    fe2 = st.sidebar.number_input(
+        "Fe²⁺ (M), for FeS and FeS₂ sinks",
+        min_value=0.0,
+        value=0.0,
+        format="%.2e",
+        key=f"cond_fe2_{gen}",
+    )
+    s8 = st.sidebar.number_input(
+        "Dissolved S₈(aq) (M); solid S⁰ is always unit activity",
+        min_value=0.0,
+        value=0.0,
+        format="%.2e",
+        help="Saturation is about 11 nM at 10 °C and 30 nM at 25 °C (Kamyshny 2009).",
+        key=f"cond_s8_{gen}",
+    )
+    for species, value in (("Fe++", fe2), ("S8(aq)", s8)):
+        if value > 0:
+            concentrations.setdefault(species, value)
 
     st.sidebar.caption(
         "Total concentrations (family → total molality): sulfide, carbonate, "
@@ -667,6 +694,31 @@ def render_tool3(conditions: mt.Conditions) -> None:
         _render_reaction(reaction, reaction_ph7)
 
 
+def render_terms() -> None:
+    st.subheader("Species and terms")
+    st.caption(
+        "Every species the library knows, generated from its registry: the names "
+        "it accepts, per-atom oxidation states, where its formation energy comes "
+        "from, and the temperatures it can be used at. Unverified values warn "
+        "wherever they are used."
+    )
+    table = lookup_species_table()
+    query = st.text_input("Filter by name, formula or alias", key="terms_filter").strip()
+    if query:
+        needle = query.lower()
+        mask = (
+            table.index.str.lower().str.contains(needle, regex=False)
+            | table["formula"].str.lower().str.contains(needle, regex=False)
+            | table["aliases"].str.lower().str.contains(needle, regex=False)
+        )
+        table = table[mask]
+    only_flagged = st.checkbox("Only unverified or 25 °C-only", key="terms_flagged")
+    if only_flagged:
+        table = table[(~table["verified"]) | table["temperatures"].str.contains("only")]
+    st.dataframe(table, width="stretch")
+    st.caption(f"{len(table)} species shown.")
+
+
 # --- page --------------------------------------------------------------------
 
 
@@ -680,8 +732,13 @@ def main() -> None:
 
     conditions = render_conditions_sidebar()
 
-    tab1, tab2, tab3 = st.tabs(
-        ["1. Compound ΔG_f° lookup", "2. Half-reaction potentials", "3. Reaction balancer"]
+    tab1, tab2, tab3, tab4 = st.tabs(
+        [
+            "1. Compound ΔG_f° lookup",
+            "2. Half-reaction potentials",
+            "3. Reaction balancer",
+            "Species and terms",
+        ]
     )
     with tab1:
         render_tool1(conditions)
@@ -689,6 +746,8 @@ def main() -> None:
         render_tool2(conditions)
     with tab3:
         render_tool3(conditions)
+    with tab4:
+        render_terms()
 
 
 if __name__ == "__main__":

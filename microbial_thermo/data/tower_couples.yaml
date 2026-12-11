@@ -34,6 +34,10 @@ couples:
   # to two sulfates.
   - {label: "SO3-2/S0",         reduced: "Sulfur(s)",   oxidized: "SO3-2",   group: sulfur}
   - {label: "SO4-2/S2O3-2",     reduced: "S2O3-2",      oxidized: "SO4-2",   key_element: S, group: sulfur}
+  # DMSO respiration. DMSO is derived from Wood's (1981) +0.160 V, so this
+  # couple sits there at 25 C by construction; it is unverified, and away
+  # from 25 C it is held at that potential (with a warning).
+  - {label: "DMSO/DMS",         reduced: "DMS",         oxidized: "DMSO",    key_element: S, group: sulfur}
   - {label: "Fe3+/Fe2+",        reduced: "Fe+2",        oxidized: "Fe+3",    group: metal}
   - {label: "Fe2+/Fe0",         reduced: "Fe",          oxidized: "Fe+2",    group: metal}
   - {label: "MnO2/Mn2+",        reduced: "Mn+2",        oxidized: "Pyrolusite", group: metal}

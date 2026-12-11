@@ -78,6 +78,7 @@ EXPECTED_PROTONS = {
     "NH2OH/NH4+": 3,
     "SO3-2/S0": 6,
     "SO4-2/S2O3-2": 10,
+    "DMSO/DMS": 2,
     "NO/NH2OH": 3,
     "acetate/ethanol": 5,
     "CO2/glucose": 24,
@@ -139,8 +140,10 @@ class TestGridShape(unittest.TestCase):
         at_25 = self.grid.temperature_values.index(25.0)
         self.assertFalse(np.isnan(self.grid.potentials[:, at_25, :]).any())
 
-    def test_hydroxylamine_is_named_as_unverified(self):
-        self.assertEqual(self.grid.unverified, ("NH2OH(aq)",))
+    def test_unverified_species_are_named(self):
+        # DMSO is unverified but anchored, so unlike hydroxylamine it stays
+        # on the tower at every temperature.
+        self.assertEqual(self.grid.unverified, ("DMSO(aq)", "NH2OH(aq)"))
 
     def test_labels_groups_and_electrons_line_up(self):
         self.assertEqual(len(self.grid.labels), len(self.grid.groups))
