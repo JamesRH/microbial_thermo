@@ -1,6 +1,9 @@
 """The affinity ladder.
 
-Free energy per electron for many metabolisms at one set of conditions, sorted.
+Free energy per electron pair for many metabolisms at one set of conditions,
+sorted. ``n_electrons=1`` draws it per electron instead, which is the clearer
+reading for one-electron (cytochrome) chemistry and near-equilibrium
+metabolisms; the order of the bars is the same either way.
 Where the redox tower shows what is *possible* from standard potentials, this
 shows what actually pays under a particular measured water chemistry -- which is
 how redox zonation arises in a sediment rather than being asserted.
@@ -9,8 +12,8 @@ The x axis is kJ/mol, so ATP equivalents are a genuine second axis here.
 
 Each bar carries a tick at **its own** energy floor: one ion pumped (the
 -20 kJ/mol energy quantum) per turnover of the organism's substrate, put on
-this per-electron axis. A methanogen (one CH4 per 8 e-) has its tick at
--2.5 kJ/mol e-, an iron oxidiser (one Fe2+ per e-) at -20. A bar that stops
+the bar's axis. Per 2 e-, a methanogen (one CH4 per 8 e-) has its tick at
+-5 kJ/mol and an iron oxidiser (one Fe2+ per e-) at -40. A bar that stops
 short of its tick is exergonic but does not pay for one ion per turnover.
 Until 10 December 2026 the ladder shaded a single band from 0 to -20 instead,
 which on a per-electron axis is one ion per *electron* and matched no
@@ -61,9 +64,11 @@ def plot_affinity_ladder(
     energy_quantum=None,
     title: str | None = None,
 ):
-    """Sorted bar chart of free energy per electron across the curated library.
+    """Sorted bar chart of free energy across the curated library.
 
-    Pass ``table`` to supply a precomputed
+    The axis is ΔG per ``n_electrons`` electrons: per electron pair by
+    default, per electron with ``n_electrons=1``. Pass ``table`` to supply a
+    precomputed
     :func:`~microbial_thermo.library.energy_table`; otherwise one is built.
     Returns the matplotlib figure.
     """
@@ -82,7 +87,9 @@ def plot_affinity_ladder(
 
     # Most negative at the top.
     usable = usable.sort_values("dG per e- (kJ/mol)", ascending=False)
-    values = usable["dG per e- (kJ/mol)"].tolist()
+    # The table stores everything per electron; the axis is per n_electrons.
+    values = (usable["dG per e- (kJ/mol)"] * n_electrons).tolist()
+    basis = _basis_text(n_electrons)
     labels, footnotes = _mark_ladder_notes(usable)
     groups = usable["group"].tolist()
     colours = [_GROUP_COLOURS.get(g, PALETTE["muted"]) for g in groups]
@@ -96,16 +103,13 @@ def plot_affinity_ladder(
 
     ax.set_yticks(list(positions))
     ax.set_yticklabels(labels, fontsize=SIZES["annotation"])
-    ax.set_xlabel(
-        f"ΔG per electron (kJ/mol e$^-$), at {n_electrons} e$^-$",
-        fontsize=SIZES["potential"],
-    )
+    ax.set_xlabel(f"ΔG per {basis} (kJ/mol)", fontsize=SIZES["potential"])
     ax.axvline(0.0, color=PALETTE["annotation"], linewidth=1.0, zorder=4)
 
-    floors = _floor_ticks(ax, usable, quantum)
+    floors = _floor_ticks(ax, usable, quantum, n_electrons)
     if floors:
         # The key goes first in the footnote block, so it cannot collide.
-        footnotes.insert(0, FLOOR_KEY.format(quantum=quantum))
+        footnotes.insert(0, FLOOR_KEY.format(quantum=quantum, basis=basis))
     ax.set_ylim(-0.8, len(values) - 0.3)
 
     ax.grid(axis="x", color=PALETTE["grid"], linewidth=0.6, zorder=0)
@@ -113,7 +117,7 @@ def plot_affinity_ladder(
     for side in ("top", "right", "left"):
         ax.spines[side].set_visible(False)
 
-    _add_atp_axis(ax, per_atp)
+    _add_atp_axis(ax, per_atp, basis)
     _add_group_legend(ax, groups)
 
     if title is None:
@@ -149,24 +153,31 @@ def plot_affinity_ladder(
 #: The key to the floor ticks, printed under every ladder that has them.
 FLOOR_KEY = (
     "| tick: one ion ({quantum:g} kJ/mol) per turnover of the organism's own substrate, "
-    "put per electron. A bar short of its tick does not pay for one ion."
+    "put per {basis}. A bar short of its tick does not pay for one ion."
 )
+
+
+def _basis_text(n_electrons) -> str:
+    """'electron' for 1, otherwise '2 e⁻' and so on, for labels."""
+    return "electron" if n_electrons == 1 else f"{n_electrons:g} e⁻"
+
 
 #: Floor column of :func:`~microbial_thermo.library.energy_table`, at -20 kJ/mol.
 _FLOOR_COLUMN = "floor per e- (kJ/mol)"
 _TABLE_ION_KJ = -20.0
 
 
-def _floor_ticks(ax, usable, quantum):
+def _floor_ticks(ax, usable, quantum, n_electrons=1):
     """A tick across each bar at that metabolism's one-ion floor.
 
-    The table's floors are at -20 kJ/mol per ion; a different
-    ``energy_quantum`` rescales them. Returns the tick positions, empty when
-    the table has no floor column (one built by hand).
+    The table's floors are per electron at -20 kJ/mol per ion; the axis is
+    per ``n_electrons`` and a different ``energy_quantum`` rescales them.
+    Returns the tick positions, empty when the table has no floor column (one
+    built by hand).
     """
     if _FLOOR_COLUMN not in usable:
         return []
-    floors = (usable[_FLOOR_COLUMN] * (quantum / _TABLE_ION_KJ)).tolist()
+    floors = (usable[_FLOOR_COLUMN] * n_electrons * (quantum / _TABLE_ION_KJ)).tolist()
     for position, floor in enumerate(floors):
         if floor != floor:  # NaN: no turnover species
             continue
@@ -202,13 +213,13 @@ def _mark_ladder_notes(usable):
     return labels, footnotes
 
 
-def _add_atp_axis(ax, per_atp):
+def _add_atp_axis(ax, per_atp, basis="electron"):
     """A true second axis: the primary axis is already kJ/mol."""
     twin = ax.twiny()
     low, high = ax.get_xlim()
     twin.set_xlim(low / per_atp, high / per_atp)
     twin.set_xlabel(
-        f"ATP equivalents per electron (at {per_atp:g} kJ/mol per ATP)",
+        f"ATP equivalents per {basis} (at {per_atp:g} kJ/mol per ATP)",
         fontsize=SIZES["annotation"],
         color=PALETTE["muted"],
     )

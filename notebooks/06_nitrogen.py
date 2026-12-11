@@ -339,7 +339,7 @@ nitrogen = [
     "arsenite_oxidation_nitrate",
 ]
 table = mt.energy_table(conditions).set_index("name")
-table.loc[nitrogen][["label", "dG per e- (kJ/mol)", "reaction"]]
+table.loc[nitrogen][["label", "dG per 2 e- (kJ/mol)", "reaction"]]
 
 # %% [markdown]
 # The last four rows are the ones worth dwelling on, because they are all the
@@ -350,13 +350,13 @@ table.loc[nitrogen][["label", "dG per e- (kJ/mol)", "reaction"]]
 # understood.
 #
 # `n_damo` is the sharpest example. Methane oxidation against **sulfate**
-# pays about −3.7 kJ/mol e⁻ — inside the biological energy quantum, a
-# metabolism that barely exists. Against **nitrite** the same methane pays
-# −116:
+# pays about −7.4 kJ/mol per 2 e⁻. Per methane that is −29.5 kJ/mol, about
+# one and a half ions' worth: a metabolism that barely pays. Against
+# **nitrite** the same methane pays −231 per 2 e⁻:
 
 # %%
 pair = table.loc[["anaerobic_methane_oxidation", "n_damo"]]
-pair[["label", "dG per e- (kJ/mol)"]]
+pair[["label", "dG per 2 e- (kJ/mol)", "dG per turnover (kJ/mol)", "ions per turnover"]]
 
 # %% [markdown]
 # Thirty times the yield, from changing nothing but the acceptor. Both
@@ -390,8 +390,9 @@ print(f"{dismutation.delta_G_standard_prime.to('kJ/mol').magnitude:+.1f} kJ/mol 
 # DNRA and denitrification compete for the same nitrate, and the two diagrams
 # say different things about them.
 #
-# Per electron, **denitrification wins outright** — about −110 kJ/mol e⁻
-# against −75 for DNRA in the table above — and the Frost diagram says why:
+# Per electron pair, **denitrification wins outright**: about −221 kJ/mol
+# against −150 for DNRA, both on hydrogen, in the table above. The Frost
+# diagram says why:
 # the slope from nitrate down to N₂ is +0.729 V, while the slope from nitrate
 # down to ammonium is only +0.363 V. Ammonium is *not* the deeper point on the
 # curve at pH 7; N₂ is.
@@ -401,11 +402,22 @@ print(f"NO3- to N2   {frost.slope('NO3-', 'N2(aq)'):+.3f} V")
 print(f"NO3- to NH4+ {frost.slope('NO3-', 'NH4+'):+.3f} V")
 
 # %% [markdown]
-# So why does DNRA ever happen? Because energy per electron is not what is
-# scarce in a carbon-rich sediment — **nitrate** is. Denitrification disposes
-# of five electrons per nitrate; DNRA disposes of eight. When electrons are
-# abundant and nitrate is not, the pathway that consumes more electrons per
-# nitrate wins the competition despite paying less for each one.
+# So why does DNRA ever happen? Because energy per electron pair is not what
+# is scarce in a carbon-rich sediment — **nitrate** is. Denitrification
+# disposes of five electrons per nitrate; DNRA disposes of eight. Counted per
+# nitrate, the turnover the two compete over, the order reverses:
+
+# %%
+table.loc[
+    ["denitrification_hydrogen", "dnra"],
+    ["label", "dG per 2 e- (kJ/mol)", "turnover", "dG per turnover (kJ/mol)"],
+]
+
+# %% [markdown]
+# About −600 kJ/mol per nitrate for DNRA against −552 for denitrification.
+# When electrons are abundant and nitrate is not, the pathway that consumes
+# more electrons per nitrate wins the competition despite paying less for
+# each one.
 #
 # That is worth keeping in mind whenever a ladder is used to predict what an
 # ecosystem does: the ladder ranks *yield*, and organisms compete over
@@ -432,7 +444,8 @@ second = mt.Reaction.from_couples(
 )
 for reaction in (overall, first, second):
     energy = reaction.delta_G_standard_prime.to("kJ/mol").magnitude
-    print(f"{energy:+7.1f} kJ/mol   {reaction}")
+    per_pair = 2 * energy / float(reaction.n_electrons)
+    print(f"{energy:+7.1f} kJ/mol as written  {per_pair:+7.1f} per 2 e-   {reaction}")
 
 # %% [markdown]
 # All of the difficulty is in the first step, taking two electrons from
@@ -529,7 +542,7 @@ widgets.VBox([ph_slider, barrier_output])
 
 # %% [markdown]
 # At pH 7, even with oxygen, the best acceptor biology has, the step costs
-# about +16 kJ/mol. Every other acceptor on the tower is further up and costs
+# about +16 kJ/mol per 2 e⁻ (one NH₄⁺ to one NH₂OH). Every other acceptor on the tower is further up and costs
 # more.
 #
 # The Frost diagram makes the same statement as a slope. The line from NH₄⁺
@@ -552,17 +565,17 @@ for ph in (0.0, 3.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 14.0):
     forms = f"{step.donor.reduced.backend} -> {step.donor.oxidized.backend}"
     print(
         f"pH {ph:4.1f}  {forms:20s} couple {couple:+.3f} V  O2/H2O {water:+.3f} V  "
-        f"gap {1000 * (couple - water):+4.0f} mV  dG {energy:+5.1f} kJ/mol"
+        f"gap {1000 * (couple - water):+4.0f} mV  dG {energy:+5.1f} kJ/mol per 2 e-"
     )
 
 # %% [markdown]
 # Below pH 6 both sides of the couple are protonated, NH₄⁺ and NH₃OH⁺. The
 # couple then moves one proton per electron, exactly as water does, so the
-# two lines run parallel 114 mV apart: +22 kJ/mol to make hydroxylamine with
+# two lines run parallel 114 mV apart: +22 kJ per 2 e⁻ to make hydroxylamine with
 # oxygen. Between pH 6 and 9 hydroxylamine has lost its proton and ammonium
 # has not, so the couple falls faster than water's and the gap narrows to
 # 24 mV at pH 9. Above ammonium's pKa both are neutral, the lines are
-# parallel again, and the gap is 17 mV, or +3.2 kJ/mol.
+# parallel again, and the gap is 17 mV, or +3.2 kJ per 2 e⁻.
 #
 # **So the story does change, and it changes at the alkaline end.** At unit
 # activity the first step lies outside water's window at every pH from 0 to

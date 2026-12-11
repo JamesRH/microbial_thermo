@@ -114,9 +114,7 @@ plt.show()
 # lives on the `Species`, at `couple.oxidized.backend`.)
 
 # %%
-Elist = [
-    s.backend for s in reaction.coefficients if s.backend not in ("H+", "H2O", "e-")
-]
+Elist = [s.backend for s in reaction.coefficients if s.backend not in ("H+", "H2O", "e-")]
 Elist
 
 # %% [markdown]
@@ -153,6 +151,11 @@ figure.show()
 # %%
 print(f"P870 photon: {photon_energy('P870').magnitude:.1f} kJ/mol")
 print(f"photons needed here: {photons_required(energy):.2f}")
+per_electron = energy.magnitude / reaction.n_electrons
+print(
+    f"per electron: {per_electron:+.1f} kJ/mol, "
+    f"{per_electron / photon_energy('P870').magnitude:.2f} of one P870 photon"
+)
 
 # %% [markdown]
 # `photons_required` asks how many photons' worth of energy the reaction is
@@ -160,6 +163,12 @@ print(f"photons needed here: {photons_required(energy):.2f}")
 # zero. It is a **floor**, not a quantum requirement: real anoxygenic
 # phototrophs run cyclic electron flow and reverse electron transport and
 # spend several photons per electron.
+#
+# The last line reads the same reaction per electron, which is the natural
+# unit for phototrophy: a reaction centre moves one electron for each photon
+# it absorbs. Set against that, the free-energy gap per electron is a
+# fraction of one photon, so the several photons per electron that real
+# phototrophs spend are not set by this gap alone.
 
 # %%
 plot_light_budget(reaction)

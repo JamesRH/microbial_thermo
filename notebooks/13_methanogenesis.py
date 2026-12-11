@@ -447,17 +447,18 @@ through_co2 = mt.Reaction.from_couples(
 )
 for label, built in (("CH3OH/CH4 couple", direct), ("through CO2", through_co2)):
     per_ch4 = built.delta_G_standard_prime.magnitude
-    per_e = built.delta_G_standard_prime.magnitude / built.n_electrons
+    per_pair = 2 * built.delta_G_standard_prime.magnitude / built.n_electrons
     print(
-        f"{label:18s} {built.n_electrons} e- per CH4   {per_ch4:+7.1f} kJ/mol CH4   {per_e:+6.1f} kJ/mol e-"
+        f"{label:18s} {built.n_electrons} e- per CH4   {per_ch4:+7.1f} kJ/mol CH4   "
+        f"{per_pair:+6.1f} kJ/mol per 2 e-"
     )
 
 # %% [markdown]
 # So **compare methanogenic pathways per mole of CH₄** whenever they are
-# written differently. Per CH₄ is a fixed quantity, while per electron depends
-# on how the reaction is written. The methyl couple is the count that matches
-# the chemistry. It also means the two methyl pathways can be compared per
-# electron: methyl reduction (CH₃OH + H₂ → CH₄ + H₂O) moves 2 e⁻ per CH₄ as
+# written differently. Per CH₄ is a fixed quantity, while per electron pair
+# depends on how the reaction is written. The methyl couple is the count that
+# matches the chemistry. It also means the two methyl pathways can be compared
+# per electron pair: methyl reduction (CH₃OH + H₂ → CH₄ + H₂O) moves 2 e⁻ per CH₄ as
 # well. Acetoclastic methanogenesis is written through CO₂ on purpose (see
 # the aceticlastic note above), so its bar on the ladders uses the 8 e⁻
 # count.
@@ -857,8 +858,8 @@ pd.DataFrame(rows).set_index("producer")
 # %% [markdown]
 # ## 5. As H₂ falls, who still gets paid?
 #
-# The affinity ladder ranks every metabolism by free energy per electron at
-# one set of conditions. Below it is drawn for the methanogens, with the two
+# The affinity ladder ranks every metabolism by free energy per electron
+# pair at one set of conditions. Below it is drawn for the methanogens, with the two
 # other big H₂ consumers in anoxic environments for comparison (sulfate
 # reducers and homoacetogens), at three H₂ partial pressures.
 
@@ -892,7 +893,7 @@ for h2_bar in (1e-3, 1e-5, 1e-7):
 #   methanol disproportionation are the best-paid bars at every H₂ level;
 #   DMS is behind methyl reduction at 10⁻³ bar and ahead of it below. Each
 #   methyl disproportionation moves 2 e⁻ per CH₄, the same as methyl
-#   reduction, so between those four bars per electron is also per CH₄.
+#   reduction, so between those four bars per 2 e⁻ is exactly per CH₄.
 #   (The digester gives no concentration for methylamine or DMS, so both are
 #   at 1 M, against 10⁻⁴ M for methanol. Their bars are longer than a real
 #   digester's would be.)
@@ -902,13 +903,19 @@ for h2_bar in (1e-3, 1e-5, 1e-7):
 # * **Methyl reduction hardly notices.** It starts so far ahead that it is
 #   still the best-paid H₂ consumer on the ladder at 10⁻⁷ bar.
 # * **Exergonic is not enough.** The tick on each bar is one ion per
-#   turnover (one CH₄, sulfate or acetate) on this per-electron axis. At
-#   10⁻⁵ bar the hydrogenotroph is still exergonic but stops short of its
-#   tick, at about 0.7 ions per CH₄; aceticlastic methanogenesis pays about
-#   1.1 per CH₄ at every H₂ level.
+#   turnover (one CH₄, sulfate or acetate) on this per-2 e⁻ axis: −5 kJ
+#   for a methanogen, a quarter of a CH₄ per pair. At 10⁻⁵ bar the
+#   hydrogenotroph is still exergonic but stops short of its tick, at about
+#   0.7 ions per CH₄; aceticlastic methanogenesis pays about 1.1 per CH₄ at
+#   every H₂ level.
 #
 # The bars for the H₂ consumers are per 2 e⁻, which is per H₂. Here that is
 # an exact comparison, not a convention.
+#
+# These are the near-equilibrium metabolisms, where the per-electron reading
+# is worth having as well: `plot_affinity_ladder(..., n_electrons=1)` halves
+# every bar and tick, so the methanogen's floor is −2.5 kJ per electron. The
+# order of the bars does not change.
 
 # %% [markdown]
 # ### The H₂ floor
@@ -1248,7 +1255,7 @@ seep = mt.Conditions(
     },
 )
 oxidations = mt.energy_table(seep, group="methane oxidation")
-oxidations[["label", "dG (kJ/mol)", "dG per e- (kJ/mol)", "reaction"]]
+oxidations[["label", "dG per 2 e- (kJ/mol)", "turnover", "dG per turnover (kJ/mol)", "reaction"]]
 
 # %%
 plot_affinity_ladder(
@@ -1273,7 +1280,7 @@ plt.show()
 #   too (Ettwig *et al.* 2016, *PNAS*; Cai *et al.* 2018 and Leu *et al.*
 #   2020, both *ISME J.*).
 #   Note how much the mineral matters: Mn(IV) pays about twice as much as
-#   ferrihydrite per electron.
+#   ferrihydrite per electron pair.
 # * **Nitrite, but not by an archaeon.** *Ca.* Methylomirabilis oxyfera
 #   (n-damo) is a bacterium that makes its own O₂ and uses an aerobic
 #   methane monooxygenase. It is in the table because it oxidises methane

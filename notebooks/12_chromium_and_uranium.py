@@ -181,7 +181,7 @@ table.loc[
         "chromate_reduction_hydrogen",
         "uranium_reduction_acetate",
     ]
-][["label", "dG per e- (kJ/mol)", "reaction"]]
+][["label", "dG per 2 e- (kJ/mol)", "reaction"]]
 
 # %% [markdown]
 # Chromate on either donor pays like a respiration, because that is what it

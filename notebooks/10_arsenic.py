@@ -290,7 +290,7 @@ arsenic = [
     "arsenite_carbon_fixation",
 ]
 table = mt.energy_table(conditions).set_index("name")
-table.loc[arsenic][["label", "dG per e- (kJ/mol)", "reaction"]]
+table.loc[arsenic][["label", "dG per 2 e- (kJ/mol)", "reaction"]]
 
 # %% [markdown]
 # Arsenate respiration is a genuine anaerobic metabolism, and it is the

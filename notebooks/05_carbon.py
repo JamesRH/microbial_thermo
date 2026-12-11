@@ -315,7 +315,9 @@ carbon = [
     "n_damo",
 ]
 table = mt.energy_table(conditions).set_index("name")
-table.loc[carbon][["label", "dG per e- (kJ/mol)", "reaction"]]
+table.loc[carbon][
+    ["label", "dG per 2 e- (kJ/mol)", "turnover", "dG per turnover (kJ/mol)", "reaction"]
+]
 
 # %% [markdown]
 # Read that against the ladder. CO₂ → CH₄ is the bottom two steps run
@@ -337,7 +339,9 @@ table.loc[carbon][["label", "dG per e- (kJ/mol)", "reaction"]]
 
 # %%
 for name in ("acetogenesis", "syntrophic_acetate_oxidation"):
-    print(f"{table.loc[name, 'label']:38s} {table.loc[name, 'dG per e- (kJ/mol)']:+7.1f} kJ/mol e-")
+    print(
+        f"{table.loc[name, 'label']:38s} {table.loc[name, 'dG per 2 e- (kJ/mol)']:+7.1f} kJ/mol per 2 e-"
+    )
 
 # %% [markdown]
 # Both organisms exist, in the same sediments. Which one runs is decided by
@@ -352,11 +356,17 @@ for name in ("acetogenesis", "syntrophic_acetate_oxidation"):
 
 # %%
 for name in ("anaerobic_methane_oxidation", "n_damo"):
-    print(f"{table.loc[name, 'label']:38s} {table.loc[name, 'dG per e- (kJ/mol)']:+7.1f} kJ/mol e-")
+    row = table.loc[name]
+    print(
+        f"{row['label']:56s} {row['dG per 2 e- (kJ/mol)']:+7.1f} per 2 e-  "
+        f"{row['dG per turnover (kJ/mol)']:+7.1f} per CH4  ({row['ions per turnover']:.1f} ions)"
+    )
 
 # %% [markdown]
-# The sulfate-dependent version is *inside the biological energy quantum* —
-# it barely clears the minimum thought to sustain a cell, which is why it is
+# Per electron pair the sulfate-dependent version pays only −7.4 kJ/mol
+# (−3.7 per electron). Per methane, the substrate the consortium turns over,
+# that is −29.5 kJ/mol: about one and a half ions at −20 kJ/mol each. It
+# barely clears the minimum thought to sustain a cell, which is why it is
 # run by slow consortia rather than by a single organism. And yet it consumes
 # most of the methane produced in marine sediment, because there is a great
 # deal of sulfate and a great deal of time. Thermodynamics sets the ceiling on

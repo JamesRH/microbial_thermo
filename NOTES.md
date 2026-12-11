@@ -768,6 +768,34 @@ and supplemental entries take `oxidation_states:` by hand where there is no
 SMILES (pyrite, thiosulfate, polysulfides, magnetite). The FeS sink's gain
 over the HS- route is exactly minus the FeS dissolution dG, which a test pins.
 
+**Per electron pair is the default basis (James, 11 December 2026;
+`ai/claude/per-pair-default`).** Reactions were already built per 2 e-, but
+the affinity ladder and the element-notebook tables (03, 05-12, 13's ladders,
+14's DNRA table) showed per *electron*. Now:
+
+- `plot_affinity_ladder` draws per `n_electrons` electrons, 2 by default;
+  `n_electrons=1` is the per-electron ladder. The table still stores per
+  electron and the ladder multiplies, so bar order never changes.
+- `energy_table` gained `dG per 2 e- (kJ/mol)` and `floor per 2 e- (kJ/mol)`.
+  The per-e- columns stay; tests and the ladder read them.
+- The floor is still one ion per turnover (James chose this over a flat -20
+  per 2 e-), converted to the axis: -5 per 2 e- for a methanogen, -40 for an
+  iron oxidiser.
+- Per substrate goes *beside* per 2 e- where the substrate is the point (05/06
+  AOM per CH4, 06 DNRA per nitrate, 13 methane oxidation, 07 per S0).
+  Per electron is added, not substituted, for near-equilibrium reactions (03's
+  marginal-metabolism table, 07's disproportionations, 13's low-H2 ladders),
+  iron (cytochromes, 08) and phototrophy (the photo notebooks print the
+  per-electron gap as a fraction of one photon).
+- 07's disproportionation sweep is now per 2 e- (x4/3 of per S0: 1.5 e- per
+  S0) with a per-S0 right axis and both floors drawn: -26.7 per 2 e- for one
+  ion per S0 (5.3e-6, the catalogue's choice, kept by James) and -6.7 for one
+  per sulfate (2.3e-3).
+- Correcting old claims on the way: 05 and 06 called sulfate-AOM "inside the
+  biological energy quantum"; per CH4 it is -29.5 kJ/mol, about 1.5 ions. 13
+  said the H2-consumer bars were "per 2 e-, which is per H2" while the ladder
+  drew per e-; now true.
+
 ---
 
 ## Where this was left (10 December 2026)

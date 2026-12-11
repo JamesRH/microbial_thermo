@@ -97,9 +97,22 @@ mt.metabolism("anammox")
 
 # %%
 table = energy_table(anoxic)
-table[["label", "group", "dG per e- (kJ/mol)", "turnover", "ions per turnover", "reaction"]]
+table[
+    [
+        "label",
+        "group",
+        "dG per 2 e- (kJ/mol)",
+        "turnover",
+        "dG per turnover (kJ/mol)",
+        "ions per turnover",
+        "reaction",
+    ]
+]
 
 # %% [markdown]
+# Energies are per electron pair, the common currency for comparing
+# metabolisms, with the same reaction per turnover beside it.
+#
 # **Ions per turnover** is the free energy per mole of the organism's own
 # substrate, divided by the cost of pumping one ion across a membrane (about
 # −20 kJ/mol; Schink 1997). A cell cannot pump a fraction of an ion, so below
@@ -111,9 +124,10 @@ table[["label", "group", "dG per e- (kJ/mol)", "turnover", "ions per turnover", 
 # ## The affinity ladder
 #
 # The same data as a figure. The black tick on each bar is that metabolism's
-# own floor, one ion per turnover put on this per-electron axis: −2.5 kJ/mol
-# e⁻ for a methanogen (one CH₄ per 8 e⁻), −20 for an iron oxidiser (one Fe²⁺
-# per e⁻). A bar that stops short of its tick does not pay for one ion.
+# own floor, one ion per turnover put on this per-2 e⁻ axis: −5 kJ/mol for a
+# methanogen (one CH₄ per 8 e⁻, so a quarter of a CH₄ per pair), −40 for an
+# iron oxidiser (one Fe²⁺ per e⁻, so two per pair). A bar that stops short of
+# its tick does not pay for one ion.
 
 # %%
 from microbial_thermo.figures import plot_affinity_ladder
@@ -142,6 +156,21 @@ plt.show()
 # 2.5 ions per CH₄, and DMS's would shrink to about 1.7, still past its
 # tick.)
 #
+# ### The marginal ones, per electron
+#
+# Close to equilibrium the per-electron value is the clearer one: it is what
+# a single electron carrier, a cytochrome or a flavin handing on one electron,
+# has to work with. These are the metabolisms within 20 kJ/mol per 2 e⁻ of
+# zero here.
+
+# %%
+near = table[(table["problem"] == "") & (table["dG per 2 e- (kJ/mol)"].abs() < 20.0)]
+near[["label", "dG per 2 e- (kJ/mol)", "dG per e- (kJ/mol)", "turnover", "ions per turnover"]]
+
+# %% [markdown]
+# `plot_affinity_ladder(anoxic, n_electrons=1)` draws the whole ladder per
+# electron; the order of the bars does not change, only the scale.
+#
 # ### Exercise
 #
 # Raise the hydrogen partial pressure to $10^{-3}$ bar and redraw. Which
@@ -156,9 +185,9 @@ from microbial_thermo.library import reaction as build
 
 standard = mt.Conditions(temperature_c=25.0, pH=7.0)
 for name in ("acetotrophic_sulfate_reduction", "hydrogenotrophic_methanogenesis"):
-    at_standard = build(name, standard).delta_G_per_electron.magnitude
-    in_situ = build(name, anoxic).delta_G_per_electron.magnitude
-    print(f"{name:38s} standard {at_standard:+7.1f}   in situ {in_situ:+7.1f} kJ/mol e-")
+    at_standard = 2 * build(name, standard).delta_G_per_electron.magnitude
+    in_situ = 2 * build(name, anoxic).delta_G_per_electron.magnitude
+    print(f"{name:38s} standard {at_standard:+7.1f}   in situ {in_situ:+7.1f} kJ/mol per 2 e-")
 
 # %%
 

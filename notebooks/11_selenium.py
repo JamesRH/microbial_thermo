@@ -174,10 +174,10 @@ selenium = [
     "selenite_reduction_acetate",
 ]
 table = mt.energy_table(conditions).set_index("name")
-table.loc[selenium][["label", "dG per e- (kJ/mol)", "reaction"]]
+table.loc[selenium][["label", "dG per 2 e- (kJ/mol)", "reaction"]]
 
 # %% [markdown]
-# Selenate respiration on hydrogen pays about −83 kJ/mol e⁻ here: roughly
+# Selenate respiration on hydrogen pays about −166 kJ/mol per 2 e⁻ here: roughly
 # three quarters of what nitrate pays and four times what sulfate pays. That
 # is a comfortable living, which is why selenate-respiring bacteria are easy
 # to enrich and why the reaction is used industrially — feed an anaerobic
@@ -197,10 +197,12 @@ table.loc[selenium][["label", "dG per e- (kJ/mol)", "reaction"]]
 
 # %%
 for name in ("selenite_reduction_acetate", "selenate_respiration_acetate"):
-    print(f"{table.loc[name, 'label']:38s} {table.loc[name, 'dG per e- (kJ/mol)']:+7.1f} kJ/mol e-")
+    print(
+        f"{table.loc[name, 'label']:38s} {table.loc[name, 'dG per 2 e- (kJ/mol)']:+7.1f} kJ/mol per 2 e-"
+    )
 
 # %% [markdown]
-# Reducing selenite to the element pays *less* per electron than reducing
+# Reducing selenite to the element pays *less* per electron pair than reducing
 # selenate to selenite. An organism optimising purely for energy would stop at
 # selenite — and some do. The ones used industrially go the whole way, which
 # means the useful step for remediation is the one the organism has least

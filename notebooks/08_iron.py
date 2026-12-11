@@ -238,7 +238,14 @@ iron = [
     "goethite_reduction_hydrogen",
 ]
 table = mt.energy_table(conditions).set_index("name")
-table.loc[iron][["label", "dG per e- (kJ/mol)", "reaction"]]
+table.loc[iron][["label", "dG per 2 e- (kJ/mol)", "dG per e- (kJ/mol)", "reaction"]]
+
+# %% [markdown]
+# Energies are per electron pair, as in every other table in these notebooks,
+# and here per electron as well. Iron is the case where the single electron
+# is the natural unit: each Fe²⁺ gives up one electron, and the enzymes that
+# take it, or hand one to Fe(III), are c-type cytochromes, which carry one
+# at a time.
 
 # %% [markdown]
 # Three ways to oxidise ferrous iron, and they are a potted history of when
@@ -253,7 +260,8 @@ table.loc[iron][["label", "dG per e- (kJ/mol)", "reaction"]]
 # ferric oxides in places where the textbook said they could not form.
 #
 # **With light** pays nothing at all — it is *endergonic*, at about
-# +26 kJ/mol e⁻ — because it is not a respiration. Photoferrotrophs use
+# +52 kJ/mol per 2 e⁻, or +26 for each Fe²⁺ — because it is not a
+# respiration. Photoferrotrophs use
 # ferrous iron as an electron donor for CO₂ fixation and pay the difference
 # with photons. That is the cost side of the ledger, and notebook `photoFe`
 # works out how many photons it takes.
@@ -262,7 +270,11 @@ table.loc[iron][["label", "dG per e- (kJ/mol)", "reaction"]]
 # The last row of the table is the one that should look wrong:
 
 # %%
-print(table.loc["goethite_reduction_hydrogen", ["dG per e- (kJ/mol)", "reaction"]].to_string())
+print(
+    table.loc[
+        "goethite_reduction_hydrogen", ["dG per 2 e- (kJ/mol)", "dG per e- (kJ/mol)", "reaction"]
+    ].to_string()
+)
 
 # %% [markdown]
 # **Positive.** Reducing goethite with hydrogen does not pay at pH 7 and

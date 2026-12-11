@@ -113,7 +113,8 @@ for event in real.disproportionation():
 # %% [markdown]
 # Elemental sulfur has left the hull. Drop the dissolved sulfur species from
 # unit activity to 10 µM — an ordinary porewater — and disproportionation
-# becomes exergonic by about 18 kJ per mole of sulfur.
+# becomes exergonic by about 18 kJ per mole of sulfur, which is about 25 kJ
+# per 2 e⁻ (each S⁰ moves 1.5 electrons: 6 for every 4 S⁰).
 #
 # **Why lowering the activity changes the answer.** Sulfur is a solid, so its
 # energy does not move; the dissolved products, sulfate and sulfide, both get
@@ -134,37 +135,62 @@ for activity in activities:
     energies.append(found[0].delta_g if found else 0.0)
 
 ION_KJ = -20.0  # kJ/mol to pump one H+ or Na+ (Schink 1997)
-one_ion_below = 10 ** np.interp(ION_KJ, energies, np.log10(activities))
+# 4 S0 -> 3 HS- + SO4-2 moves 6 electrons, 1.5 per S0, so per 2 e- is 4/3 of
+# per S0. One sulfate is made per 6 e-, a third of a sulfate per 2 e-.
+PER_PAIR = 4.0 / 3.0
+per_pair = PER_PAIR * np.asarray(energies)
+floor_per_s0 = ION_KJ * PER_PAIR
+floor_per_sulfate = ION_KJ / 3.0
+one_ion_below = 10 ** np.interp(floor_per_s0, per_pair, np.log10(activities))
+one_ion_per_sulfate_below = 10 ** np.interp(floor_per_sulfate, per_pair, np.log10(activities))
 
 figure, ax = plt.subplots(figsize=(8.0, 4.8))
-ax.semilogx(activities, energies, linewidth=2.0, color="#1F6FB4")
+ax.semilogx(activities, per_pair, linewidth=2.0, color="#1F6FB4")
 ax.axhline(
-    ION_KJ,
+    floor_per_s0,
     color="#B7472A",
     linestyle=(0, (5, 3)),
     linewidth=1.4,
-    label="one ion per S⁰ turned over (−20 kJ/mol S)",
+    label=f"one ion per S⁰ used ({floor_per_s0:.1f} kJ per 2 e⁻)",
+)
+ax.axhline(
+    floor_per_sulfate,
+    color="#B7472A",
+    linestyle=(0, (1, 2)),
+    linewidth=1.4,
+    label=f"one ion per sulfate made ({floor_per_sulfate:.1f} kJ per 2 e⁻)",
 )
 ax.axhline(0.0, color="#333333", linewidth=0.9)
 ax.set_xlabel("dissolved sulfur activity")
-ax.set_ylabel("ΔG of disproportionation\n(kJ per mol S)")
+ax.set_ylabel("ΔG of disproportionation\n(kJ per 2 e⁻)")
+per_s0_axis = ax.secondary_yaxis(
+    "right", functions=(lambda y: y / PER_PAIR, lambda y: y * PER_PAIR)
+)
+per_s0_axis.set_ylabel("kJ per mol S⁰")
 ax.set_title("4 S⁰ + 4 H₂O → 3 HS⁻ + SO₄²⁻ + 5 H⁺ at pH 7", fontsize=12)
 ax.legend(frameon=False, fontsize=9)
 plt.show()
 print(f"one ion per S0 below an activity of {one_ion_below:.1e}")
+print(f"one ion per sulfate below an activity of {one_ion_per_sulfate_below:.1e}")
 
 # %% [markdown]
 # The reaction turns exergonic at about 1.7 × 10⁻², but exergonic is not the
 # same as *useful*. A cell conserves energy by pumping ions, about −20 kJ/mol
 # each (Schink 1997), and cannot pump a fraction of one, so it needs at least
-# one ion per turnover of its substrate: −20 kJ per mole of S⁰ here. The
-# curve clears that only below an activity of about 5 × 10⁻⁶.
+# one ion per turnover of its substrate: −20 kJ per mole of S⁰. The figure
+# is per electron pair, and each S⁰ moves 1.5 electrons, so that floor sits
+# at −26.7 kJ per 2 e⁻ (the right-hand axis reads the same curve per S⁰).
+# The curve clears it only below an activity of about 5 × 10⁻⁶.
 #
 # The turnover is an assumption, and the library's catalogue states it
 # (`turnover:` in `reactions.yaml`). If the cell instead pumped one ion per
-# *sulfate* made, a quarter of the sulfur, the floor would be −5 kJ per
-# mole of S and the activity would only need to fall below about
-# 2 × 10⁻³. Per S⁰ is the stricter reading.
+# *sulfate* made, where APS gives substrate-level ATP, the floor would be
+# −6.7 kJ per 2 e⁻ (one sulfate per 6 e⁻), the dotted line, and the activity
+# would only need to fall below about 2 × 10⁻³. Per S⁰ is the stricter
+# reading, and the one the catalogue uses.
+#
+# This is a reaction close to equilibrium, so per electron is worth having
+# too: the one-ion floor per S⁰ is −13.3 kJ per electron.
 #
 # That is the quantitative version of the textbook statement that sulfur
 # disproportionators **need a sulfide sink**. Precipitating FeS keeps sulfide
@@ -269,7 +295,8 @@ for log_activity in (0, -3, -5, -7):
 #
 # A lower potential is a better electron donor, whatever the acceptor. With
 # O₂, nitrate or a photosynthetic reaction centre, two steps differ in what
-# they pay per electron by $F\,\Delta E$: 10 mV is 0.96 kJ/mol e⁻. So the
+# they pay by $F\,\Delta E$ per electron: 10 mV is 1.93 kJ/mol per 2 e⁻
+# (0.96 per electron). So the
 # question "which step pays more?" needs only the potentials. The steps of the
 # two routes into a globule, and out of it:
 #
@@ -312,11 +339,14 @@ at_7 = step_potentials(7.0)
 for name, potential in at_7.items():
     print(f"{name:36s} {potential:+.3f} V")
 gap = at_7["S⁰ → sulfite (rDsr, step out)"] - at_7["HS⁻ → S⁰ (step in)"]
-print(f"\nstep in beats step out by {1000 * gap:.0f} mV = {96.485 * gap:.1f} kJ/mol e⁻")
+print(
+    f"\nstep in beats step out by {1000 * gap:.0f} mV = {2 * 96.485 * gap:.1f} kJ/mol per 2 e⁻"
+    f" ({96.485 * gap:.1f} per e⁻)"
+)
 
 # %% [markdown]
-# At pH 7 the step into S⁰ pays more per electron than the next step out of
-# it, by a few kJ/mol e⁻. The cell takes the better step while sulfide lasts,
+# At pH 7 the step into S⁰ pays more per electron pair than the next step
+# out of it, by about 7 kJ/mol. The cell takes the better step while sulfide lasts,
 # and the step it puts off, S⁰ → sulfite, is the worst-paying step on the
 # route. On a Frost diagram drawn at these concentrations, this is S⁰ sitting
 # *below* the chord from HS⁻ to sulfite: a corner the curve bends up out of,
@@ -483,7 +513,7 @@ sulfur = [
     "anaerobic_methane_oxidation",
 ]
 table = mt.energy_table(conditions).set_index("name")
-table.loc[sulfur][["label", "dG per e- (kJ/mol)", "reaction"]]
+table.loc[sulfur][["label", "dG per 2 e- (kJ/mol)", "reaction"]]
 
 # %% [markdown]
 # ### The disproportionations, as named metabolisms
@@ -499,10 +529,23 @@ table.loc[
         "sulfite_disproportionation",
         "thiosulfate_disproportionation",
     ]
-][["label", "dG per e- (kJ/mol)", "reaction"]]
+][
+    [
+        "label",
+        "dG per 2 e- (kJ/mol)",
+        "dG per e- (kJ/mol)",
+        "turnover",
+        "dG per turnover (kJ/mol)",
+        "ions per turnover",
+        "reaction",
+    ]
+]
 
 # %% [markdown]
-# **The +6.7 on the first row is the same result as the Frost diagram**, by a
+# These are close to equilibrium, so the table gives them per electron and
+# per turnover as well as per electron pair.
+#
+# **The +13.5 per 2 e⁻ on the first row is the same result as the Frost diagram**, by a
 # completely different route: the library balanced two half reactions and
 # looked up formation energies, while the diagram compared a point to a chord
 # on a convex hull. They agree because they are the same thermodynamics, and
@@ -513,18 +556,20 @@ standard = frost_diagram("S", pH=7.0, activity=1.0)
 chord_energy = [e for e in standard.disproportionation() if e.species == "Sulfur(s)"]
 print("Frost diagram says:", chord_energy or "S(0) is on the hull — nothing to disproportionate")
 print(
-    f"library says:       {table.loc['sulfur_disproportionation', 'dG per e- (kJ/mol)']:+.1f} kJ/mol e-"
+    f"library says:       {table.loc['sulfur_disproportionation', 'dG per 2 e- (kJ/mol)']:+.1f} kJ/mol per 2 e-"
 )
 
 # %% [markdown]
 # The Frost diagram says nothing, because at unit activity elemental sulfur is
-# *on* the hull; the library says +6.7 kJ/mol e⁻, which is the same statement
+# *on* the hull; the library says +13.5 kJ/mol per 2 e⁻, which is the same statement
 # with a sign: the reaction is uphill and will not run. Take the sulfide away
 # and both change together.
 #
-# **Sulfite is the easy one** at about −39 kJ/mol e⁻, and thiosulfate sits
-# between them at −3. That ordering is the reason sulfur disproportionators
-# were found on sulfite and thiosulfate first: those two pay without needing
+# **Sulfite is the easy one**, at about −78 kJ/mol per 2 e⁻ and nearly three
+# ions per sulfite. Thiosulfate sits between them at −6 per 2 e⁻ (−3 per
+# electron): downhill, but only 0.6 of an ion per thiosulfate at unit
+# activity. That ordering is the reason sulfur disproportionators were found
+# on sulfite and thiosulfate first: those two run downhill without needing
 # anything else to happen, and elemental sulfur does not.
 #
 # ### Why an iron-rich sediment is the habitat

@@ -251,8 +251,10 @@ def energy_table(
     Besides the energies, each row carries the entry's ``turnover`` species,
     ``dG per turnover (kJ/mol)``, ``ions per turnover`` (that energy over one
     ion's -20 kJ/mol, so 1.0 is exactly the floor and anything below it does
-    not pay for one ion) and ``floor per e- (kJ/mol)``, the same floor on the
-    per-electron axis an affinity ladder draws.
+    not pay for one ion) and ``floor per e- (kJ/mol)``, the same floor per
+    electron. ``dG per 2 e- (kJ/mol)`` and ``floor per 2 e- (kJ/mol)`` are the
+    same two numbers per electron pair, the basis the notebooks and the
+    affinity ladder use by default.
     """
     import pandas as pd
 
@@ -267,6 +269,7 @@ def energy_table(
             "group": entry.group,
             "dG (kJ/mol)": float("nan"),
             "dG per e- (kJ/mol)": float("nan"),
+            "dG per 2 e- (kJ/mol)": float("nan"),
             "dE (V)": float("nan"),
             "reaction": "",
             "problem": "",
@@ -275,11 +278,13 @@ def energy_table(
             "dG per turnover (kJ/mol)": float("nan"),
             "ions per turnover": float("nan"),
             "floor per e- (kJ/mol)": float("nan"),
+            "floor per 2 e- (kJ/mol)": float("nan"),
         }
         try:
             built = entry.build(conditions, backend, n_electrons=n_electrons)
             record["dG (kJ/mol)"] = built.delta_G.magnitude
             record["dG per e- (kJ/mol)"] = built.delta_G_per_electron.magnitude
+            record["dG per 2 e- (kJ/mol)"] = 2.0 * record["dG per e- (kJ/mol)"]
             record["dE (V)"] = built.delta_E.to("V").magnitude
             record["reaction"] = built.format()
             per_ion = as_magnitude(DEFAULT_BIOLOGICAL_ENERGY_QUANTUM, KJ_PER_MOL_STR)
@@ -287,6 +292,7 @@ def energy_table(
             record["dG per turnover (kJ/mol)"] = built.delta_G.magnitude / moved
             record["ions per turnover"] = record["dG per turnover (kJ/mol)"] / per_ion
             record["floor per e- (kJ/mol)"] = per_ion * moved / float(built.n_electrons)
+            record["floor per 2 e- (kJ/mol)"] = 2.0 * record["floor per e- (kJ/mol)"]
         except Exception as exc:
             record["problem"] = f"{type(exc).__name__}: {exc}"
         rows.append(record)

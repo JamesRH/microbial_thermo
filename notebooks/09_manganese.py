@@ -224,7 +224,7 @@ table.loc[
         "manganese_reduction_acetate",
         "manganese_reduction_hydrogen",
     ]
-][["label", "dG per e- (kJ/mol)", "reaction"]]
+][["label", "dG per 2 e- (kJ/mol)", "reaction"]]
 
 # %% [markdown]
 # Put manganese reduction beside iron reduction on the same donor and the
@@ -232,10 +232,12 @@ table.loc[
 
 # %%
 for name in ("manganese_reduction_hydrogen", "goethite_reduction_hydrogen"):
-    print(f"{table.loc[name, 'label']:44s} {table.loc[name, 'dG per e- (kJ/mol)']:+7.1f} kJ/mol e-")
+    print(
+        f"{table.loc[name, 'label']:44s} {table.loc[name, 'dG per 2 e- (kJ/mol)']:+7.1f} kJ/mol per 2 e-"
+    )
 
 # %% [markdown]
-# Hydrogen against manganese oxide pays about −79 kJ/mol e⁻; hydrogen against
+# Hydrogen against manganese oxide pays about −157 kJ/mol per 2 e⁻; hydrogen against
 # goethite does not pay at all at standard state. That gap is why manganese is
 # consumed above iron in a sediment profile, and it is larger than most
 # textbook ladders suggest — because those ladders draw MnO₂ and FeOOH as

@@ -945,7 +945,7 @@ you ask for.
 from microbial_thermo.library import default_library, energy_table, reaction
 
 reaction("anammox", conditions)
-energy_table(conditions)          # every metabolism, sorted by energy per electron
+energy_table(conditions)          # every metabolism, per 2 e- (and per e-, per turnover)
 default_library().groups()        # methanogenesis, sulfate reduction, nitrification, ...
 ```
 
@@ -984,7 +984,8 @@ energy_table(conditions)[["name", "turnover", "ions per turnover"]]
 ```
 
 `energy_table` adds `turnover`, `dG per turnover (kJ/mol)`, `ions per
-turnover` (1.0 is exactly the floor) and `floor per e- (kJ/mol)`. How the
+turnover` (1.0 is exactly the floor), and `floor per 2 e- (kJ/mol)` beside
+`dG per 2 e- (kJ/mol)`; the per-electron columns are kept too. How the
 turnover species was chosen is written at the top of `reactions.yaml`: the
 donor by default; the acceptor where the donor is H₂ (one sulfate, one
 nitrate); one CH₄ for every methanogen and one acetate for an acetogen.
@@ -1037,7 +1038,8 @@ from microbial_thermo.figures import (
 plot_half_reactions(reaction, save="figures/sulfate")     # SVG + PNG
 plot_half_reactions(reaction, at_conditions=True)         # E and ΔG at the reaction's own conditions
 plot_redox_tower(reaction, save="figures/tower")          # SVG + PNG
-plot_affinity_ladder(conditions, save="figures/ladder")   # SVG + PNG
+plot_affinity_ladder(conditions, save="figures/ladder")   # SVG + PNG, per 2 e-
+plot_affinity_ladder(conditions, n_electrons=1)           # the same ladder per electron
 fig = plot_energy_explorer(reaction, save_html="figures/explorer")
 fig = plot_energy_explorer(methanogenesis, turnover="methane", organism="methanogen")  # + its floor
 ```
@@ -1045,10 +1047,19 @@ fig = plot_energy_explorer(methanogenesis, turnover="methane", organism="methano
 The **affinity ladder** is the counterpart to the tower: where the tower shows
 what is possible from standard potentials, the ladder shows what actually pays
 under one measured water chemistry. Each bar carries a tick at that
-metabolism's own floor, one ion per turnover put on the per-electron axis
-(−2.5 kJ/mol e⁻ for a methanogen, −20 for an iron oxidiser); a bar that
-stops short of its tick does not pay for one ion. Its x axis is kJ/mol, so
-ATP equivalents are a genuine second axis there.
+metabolism's own floor, one ion per turnover put on the per-2 e⁻ axis
+(−5 kJ/mol for a methanogen, −40 for an iron oxidiser); a bar that stops
+short of its tick does not pay for one ion. `n_electrons=1` draws it per
+electron, the clearer reading for one-electron (cytochrome) chemistry and
+near-equilibrium metabolisms; the order of the bars is the same. Its x axis
+is kJ/mol, so ATP equivalents are a genuine second axis there.
+
+**Which basis, where.** Every figure and table in the notebooks reports
+ΔG per electron pair unless it says otherwise. Where the organism's own
+substrate is the point (per CH₄, per nitrate, per S⁰) that column sits
+beside it, and near-equilibrium metabolisms, iron (cytochrome) chemistry
+and phototrophy also give the per-electron value. The energy floor is
+always one ion per turnover, converted to whichever basis the axis uses.
 
 The half-reaction figure reports **standard values** (E°′ over E°, and
 ΔE°′ and ΔG°′ in the title) unless told otherwise, even for a reaction built

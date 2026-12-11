@@ -284,8 +284,8 @@ for donor_name, donor in DONORS.items():
             {
                 "donor stage": donor_name,
                 "nitrate route": acceptor_name,
-                "ΔG°′ per e⁻": g0 / n,
-                "ΔG per e⁻": g / n,
+                "ΔG°′ per 2 e⁻": 2 * g0 / n,
+                "ΔG per 2 e⁻": 2 * g / n,
                 "ΔG per NO₃⁻": per_mole_of(at_habitat, "NO3-", g),
                 "ΔG per S": per_mole_of(at_habitat, donor[0], g),
             }
@@ -296,9 +296,9 @@ energies.round(1)
 # %% [markdown]
 # All values in kJ/mol. Read down the columns:
 #
-# * **Per electron, denitrification wins every time**, by about 34 kJ/mol e⁻.
+# * **Per electron pair, denitrification wins every time**, by about 68 kJ/mol.
 #   N₂ is a far better sink than ammonium (+0.73 against +0.36 V at pH 7 and
-#   unit activity). An affinity ladder, which ranks per electron, would put
+#   unit activity). An affinity ladder, which ranks per electron pair, would put
 #   denitrification at the top and DNRA well below it.
 # * **Per nitrate, the two are nearly equal.** For the overall reaction they
 #   differ by less than 1 kJ in about 450. DNRA spends eight electrons on
@@ -314,7 +314,7 @@ energies.round(1)
 # distinguishes the two routes. The cell gets the same energy from its stored
 # nitrate either way, and DNRA oxidises 1.6 times as much sulfide with it.
 # Notebook 06 makes the same argument for DNRA in carbon-rich sediment:
-# the ladder ranks yield per electron, but organisms compete over the scarce
+# the ladder ranks yield per electron pair, but organisms compete over the scarce
 # thing.
 #
 # What thermodynamics leaves open, something else decides. The reasons

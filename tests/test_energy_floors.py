@@ -298,34 +298,67 @@ class TestLadderTicks(unittest.TestCase):
         from microbial_thermo.figures import plot_affinity_ladder
 
         cls.figure = quiet(plot_affinity_ladder, table=cls.table)
+        cls.per_electron = quiet(plot_affinity_ladder, table=cls.table, n_electrons=1)
 
     @classmethod
     def tearDownClass(cls):
         matplotlib.pyplot.close("all")
 
-    def test_one_tick_per_bar_at_its_own_floor(self):
+    def _ticks_and_bars(self, figure):
         from matplotlib.collections import LineCollection
 
-        ax = self.figure.axes[0]
-        usable = self.table[self.table["problem"] == ""].sort_values(
-            "dG per e- (kJ/mol)", ascending=False
-        )
+        ax = figure.axes[0]
         ticks = [c for c in ax.collections if isinstance(c, LineCollection)]
         positions = sorted(
             (float(np.mean(seg[:, 1])), float(seg[0, 0]))
             for collection in ticks
             for seg in collection.get_segments()
         )
+        bars = [patch.get_width() for patch in ax.containers[0]]
+        return positions, bars
+
+    def test_one_tick_per_bar_at_its_own_floor(self):
+        """Per 2 e- by default: bars and ticks are the table's per-pair columns."""
+        usable = self.table[self.table["problem"] == ""].sort_values(
+            "dG per e- (kJ/mol)", ascending=False
+        )
+        positions, bars = self._ticks_and_bars(self.figure)
         self.assertEqual(len(positions), len(usable))
+        expected = usable["floor per 2 e- (kJ/mol)"].tolist()
+        for (_bar, x), floor in zip(positions, expected, strict=True):
+            self.assertAlmostEqual(x, floor)
+        np.testing.assert_allclose(bars, usable["dG per 2 e- (kJ/mol)"])
+        self.assertIn("per 2 e⁻", self.figure.axes[0].get_xlabel())
+
+    def test_per_electron_on_request(self):
+        """n_electrons=1 halves every bar and tick; the order is unchanged."""
+        usable = self.table[self.table["problem"] == ""].sort_values(
+            "dG per e- (kJ/mol)", ascending=False
+        )
+        positions, bars = self._ticks_and_bars(self.per_electron)
         expected = usable["floor per e- (kJ/mol)"].tolist()
         for (_bar, x), floor in zip(positions, expected, strict=True):
             self.assertAlmostEqual(x, floor)
+        np.testing.assert_allclose(bars, usable["dG per e- (kJ/mol)"])
+        self.assertIn("per electron", self.per_electron.axes[0].get_xlabel())
+
+    def test_per_pair_columns_double_the_per_electron_ones(self):
+        """A methanogen's one-ion floor is -5 per 2 e-, an iron oxidiser's -40."""
+        table = self.table.set_index("name")
+        self.assertAlmostEqual(
+            table.loc["hydrogenotrophic_methanogenesis", "floor per 2 e- (kJ/mol)"], -5.0
+        )
+        self.assertAlmostEqual(table.loc["iron_oxidation_oxygen", "floor per 2 e- (kJ/mol)"], -40.0)
+        usable = table[table["problem"] == ""]
+        np.testing.assert_allclose(
+            usable["dG per 2 e- (kJ/mol)"], 2.0 * usable["dG per e- (kJ/mol)"]
+        )
 
     def test_the_old_band_is_gone_and_the_key_is_printed(self):
         from microbial_thermo.figures.ladder import FLOOR_KEY
 
         footnotes = " ".join(text.get_text() for text in self.figure.texts)
-        self.assertIn(FLOOR_KEY.format(quantum=-20.0), footnotes)
+        self.assertIn(FLOOR_KEY.format(quantum=-20.0, basis="2 e⁻"), footnotes)
         bars = self.figure.axes[0].containers[0]
         self.assertEqual(len(self.figure.axes[0].patches), len(bars))
 
